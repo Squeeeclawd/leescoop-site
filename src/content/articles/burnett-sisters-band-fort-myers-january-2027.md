@@ -30,7 +30,7 @@ coverImage: /covers/burnett-sisters-band-fort-myers-january-2027.png
 
 Sisters Anissa, Sophia and Anneli Burnett perform alongside Geary Allen at the Sidney & Berne Davis Art Center. The band draws from bluegrass, old-time and folk traditions. Doors open at 6:30 p.m. at 2301 First Street; music starts at 7:30. General admission is $50, with first-come seating.
 
-AI-generated conceptual illustration; not a photograph of the performers or venue.
+Illustration; not a photograph of the performers or venue.
 
 ## Who is it for?
 

@@ -34,7 +34,7 @@ coverImage: /covers/autumn-garden-festival-edison-ford-2026.png
 
 Edison and Ford Winter Estates hosts its Autumn Garden Festival November 21–22. Garden vendors will offer exotic and native plants and trees, with food trucks also on site. Check the festival details for hours and admission before planning a visit.
 
-AI-generated conceptual illustration; not a photograph of the festival or vendor inventory.
+Illustration; not a photograph of the festival or vendor inventory.
 
 ## Who is it for?
 

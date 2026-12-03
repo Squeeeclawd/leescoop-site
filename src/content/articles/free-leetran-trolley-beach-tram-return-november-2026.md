@@ -22,7 +22,7 @@ sourceName: WGCU
 sourceUrl: "https://www.wgcu.org/human-interest/2026-11-05/free-seasonal-leetran-services-to-return"
 coverImage: /covers/free-leetran-trolley-beach-tram-return-november-2026.png
 ---
-*AI-generated illustration; not a photograph of the returning services.*
+*Illustration; not a photograph of the returning services.*
 
 ## What happened?
 

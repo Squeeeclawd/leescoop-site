@@ -188,14 +188,12 @@ function tileSearch(article: typeof visible[number]) {
         {cardFeed.map((article, index) => {
           const cardDate = displayDate(article);
           const news = article.data.contentKind === 'news';
-          const disclosure = article.body.match(/^\*?(AI-generated|Archived) [^\n;]*illustration; not a photograph/im);
-          const imageLabel = disclosure?.[1].toLowerCase() === 'ai-generated'
-            ? 'AI illustration' : disclosure ? 'Archive illustration' : undefined;
+          const archivedIllustration = /^\*?Archived [^\n;]*illustration; not a photograph/im.test(article.body);
           const destination = news ? safeSourceUrl(article.data.sourceUrl) ?? articlePath(article) : articlePath(article);
           return <article class="home-tile discovery-card" data-slug={article.slug} data-category={areaFor(article)} data-kind={news ? 'news' : 'event'} data-display-date={cardDate?.toISOString() ?? ''} data-date-key={homepageDateKey(cardDate)} data-end-date-key={eventEndDateKey(article)} data-active-until={!news ? eventArchiveCutoff(article)?.toISOString() ?? '' : ''} data-search={tileSearch(article)}>
             {article.data.coverImage && <figure class="discovery-media">
               <a class="discovery-image-link" href={destination} tabindex="-1" aria-hidden="true"><img src={article.data.coverImage} alt="" width="1216" height="704" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" /></a>
-              {imageLabel && <figcaption>{imageLabel}</figcaption>}
+              {archivedIllustration && <figcaption>Archive illustration</figcaption>}
             </figure>}
             <div class="discovery-card-body">
               <div class="discovery-kicker"><span>{areaFor(article)}</span>{news ? <span>Local news</span> : article.data.featured && <span>Scoop pick</span>}</div>

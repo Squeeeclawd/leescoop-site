@@ -34,7 +34,7 @@ coverImage: /covers/sanibel-captiva-luminary-holiday-stroll-2026.png
 
 The 40th annual Luminary Holiday Stroll visits Sanibel on December 4 and Captiva on December 5. Candlelit paths connect decorated shops, restaurants and galleries, with seasonal refreshments and entertainment. Plan for the island’s specific date and check the official schedule before heading out.
 
-AI-generated conceptual event illustration; not a photograph or rendering of the actual venue.
+Illustration; not a photograph or rendering of the actual venue.
 
 ## Who is it for?
 

@@ -34,7 +34,7 @@ coverImage: /covers/holiday-house-christmas-stroll-fort-myers-2026.png
 
 Holiday House Christmas Stroll runs December 1–19, with seasonal displays at the Burroughs and Langford-Kingston homes. The celebration also extends into the downtown Fort Myers River District with decorated storefronts and activities. Check the event schedule for visiting hours.
 
-AI-generated conceptual event illustration; not a photograph or rendering of the actual venue.
+Illustration; not a photograph or rendering of the actual venue.
 
 ## Who is it for?
 

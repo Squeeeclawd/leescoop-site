@@ -34,7 +34,7 @@ coverImage: /covers/bonita-springs-holiday-stroll-riverside-park-2026.png
 
 Riverside Park glows with seasonal lights, decorations and photo displays from December 1 through January 1. Bonita Springs Holiday Stroll offers an evening walk through downtown, with additional celebrations during the season. Check the official schedule for individual activities.
 
-AI-generated conceptual event illustration; not a photograph or rendering of the actual venue.
+Illustration; not a photograph or rendering of the actual venue.
 
 ## Who is it for?
 

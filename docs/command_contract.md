@@ -2,8 +2,8 @@
 
 **Standing automatic-publication instruction, November 10, 2026:** eligible LeeScoop
 posts proceed through this contract without per-post human approval. Source images
-are preferred; reviewed archived artwork and clearly disclosed conceptual
-AI-generated news illustrations are automatic fallbacks. “Parent” means the agent
+are preferred; reviewed archived artwork and conceptual illustrations are automatic
+fallbacks. Identify artwork as illustrative without publishing generation details. “Parent” means the agent
 responsible for release/evidence, not a person who must approve it. Facts, source
 access protections, duplicate prevention, real completed assets and live checks
 remain required. Repair genuine failures or skip affected items; do not ask for

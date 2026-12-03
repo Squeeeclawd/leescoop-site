@@ -165,11 +165,13 @@ class WorkflowTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);path=root/'public/covers/news.png';path.parent.mkdir(parents=True)
             Image.new('RGB',(1216,704)).save(path)
-            item=dict(self.item,kind='news',coverImage='/covers/news.png',coverOrigin='generated',imageReceiptId='sha256:fixture-receipt',imageEvidence='completed exact-model OAuth result',coverReviewed=True,sourceImageFallbackReason='Source blocks image requests',coverDisclosure='AI-generated illustration; not a photograph of the reported event.')
+            item=dict(self.item,kind='news',coverImage='/covers/news.png',coverOrigin='generated',imageReceiptId='sha256:fixture-receipt',imageEvidence='completed exact-model OAuth result',coverReviewed=True,sourceImageFallbackReason='Source blocks image requests',coverDisclosure='Illustration; not a photograph of the reported event.')
             self.assertEqual(len(w.cover(item,root,self.config,self.now)),64)
             rendered=w.render_articles({'selected':[item]})
             self.assertIn(item['coverDisclosure'],next(iter(rendered.values()))['content'])
             self.assertNotIn('This is a local update worth knowing',next(iter(rendered.values()))['content'])
+            legacy = dict(item, coverDisclosure='AI-generated illustration; not a photograph of the reported event.')
+            self.assertEqual(w.render_articles({'selected': [legacy]}), rendered)
             for field in ('imageReceiptId','imageEvidence','coverReviewed','sourceImageFallbackReason','coverDisclosure'):
                 broken=dict(item);broken.pop(field)
                 with self.subTest(field=field),self.assertRaises(ValueError):w.cover(broken,root,self.config,self.now)

@@ -24,6 +24,12 @@ COVERS = ROOT / "public" / "covers"
 
 FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n", re.S)
 
+# Older candidate receipts may still use the previous cover label.
+LEGACY_COVER_LABEL_RE = re.compile(
+    r"^(?P<emphasis>\*{0,2})AI(?:[- ]generated)? (?:conceptual )?(?:event )?illustration(?=[;:.]|\*{0,2}$)",
+    re.IGNORECASE | re.MULTILINE,
+)
+
 
 def norm_text(value: str | None) -> str:
     value = value or ""
@@ -291,6 +297,7 @@ def body_from_summary(kind: str, item: dict[str, Any]) -> str:
         )
     name = str(item.get('sourceName') or 'Source').replace('[', '').replace(']', '')
     disclosure = str(item.get("coverDisclosure") or "").strip()
+    disclosure = LEGACY_COVER_LABEL_RE.sub(r"\g<emphasis>Illustration", disclosure)
     return (
         (f"*{disclosure}*\n\n" if disclosure else "") +
         "## What happened?\n\n"

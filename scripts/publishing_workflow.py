@@ -483,8 +483,8 @@ def cover(item, root, config, now):
             if item.get("coverReviewed") is not True or not item.get("sourceImageFallbackReason"):
                 raise ValueError("generated news cover requires visual review and source-image fallback reason")
             disclosure = str(item.get("coverDisclosure", "")).lower()
-            if "ai-generated" not in disclosure or "illustration" not in disclosure or "not a photograph" not in disclosure:
-                raise ValueError("generated news cover requires visible AI-illustration/non-photograph disclosure")
+            if "illustration" not in disclosure or "not a photograph" not in disclosure:
+                raise ValueError("generated news cover requires an illustration/non-photograph note")
             with Image.open(path) as image:
                 if image.format != "PNG" or image.size != (1216, 704):
                     raise ValueError("generated news cover must decode as 1216x704 PNG")

@@ -30,7 +30,7 @@ coverImage: /covers/brooklyn-rider-fort-myers-january-2027.png
 
 Brooklyn Rider plays the art center’s Chamber Music Series on Friday, January 8. The string quartet pairs two violins with viola and cello. Doors open at 6:30 p.m. for a 7:30 concert at 2301 First Street. General admission is $50, and seating is first come, first served.
 
-AI-generated conceptual illustration; not a photograph of the performers or venue.
+Illustration; not a photograph of the performers or venue.
 
 ## Who is it for?
 

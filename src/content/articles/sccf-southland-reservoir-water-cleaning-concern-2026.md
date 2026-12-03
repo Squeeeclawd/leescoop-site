@@ -22,7 +22,7 @@ sourceName: WGCU / The Florida Trib
 sourceUrl: "https://www.wgcu.org/top-story/2026-11-09/environmentalists-leery-of-plan-to-blast-pump-and-mine-area-south-of-lake-o"
 coverImage: /covers/sccf-southland-reservoir-water-cleaning-concern-2026.png
 ---
-*AI-generated illustration; not a photograph, map or rendering of the proposed project.*
+*Illustration; not a photograph, map or rendering of the proposed project.*
 
 ## What happened?
 

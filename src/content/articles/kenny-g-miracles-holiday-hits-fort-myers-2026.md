@@ -33,7 +33,7 @@ coverImage: /covers/kenny-g-miracles-holiday-hits-fort-myers-2026.png
 
 Kenny G’s The Miracles Holiday and Hits Tour comes to Barbara B. Mann Performing Arts Hall on December 9. The show adds a touring holiday concert to Fort Myers’ December calendar. Check the hall’s official schedule for showtime, tickets and availability.
 
-AI-generated conceptual illustration; not a photograph of the performer or concert.
+Illustration; not a photograph of the performer or concert.
 
 ## Who is it for?
 

@@ -33,7 +33,7 @@ coverImage: /covers/bell-tower-tree-lighting-fort-myers-2026.png
 
 Bell Tower holds its annual tree-lighting celebration on December 4 in Fort Myers. The event includes live music, dance performances, holiday characters, Santa and snow effects. Check the official event listing for the starting time.
 
-AI-generated conceptual event illustration; not a photograph or rendering of the actual venue.
+Illustration; not a photograph or rendering of the actual venue.
 
 ## Who is it for?
 

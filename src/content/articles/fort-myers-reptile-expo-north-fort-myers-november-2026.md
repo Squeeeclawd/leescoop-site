@@ -31,7 +31,7 @@ coverImage: /covers/fort-myers-reptile-expo-november-2026.png
 
 Fort Myers Reptile Expo returns November 21–22 at Lee Civic Center, 11831 Bayshore Road in North Fort Myers. Public hours are 9:30 a.m.–4:30 p.m.; VIP ticket holders can enter at 9 a.m. The organizer advertises more than 175 tables of reptile, amphibian and invertebrate breeders and supply vendors. Check ticket options before visiting.
 
-AI-generated conceptual illustration; not a photograph of exhibitors or animals at the expo.
+Illustration; not a photograph of exhibitors or animals at the expo.
 
 ## Who is it for?
 

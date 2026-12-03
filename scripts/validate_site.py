@@ -17,6 +17,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
+from leescoop_posts import LEGACY_COVER_LABEL_RE
+
 ROOT = Path(__file__).resolve().parents[1]
 ARTICLES = ROOT / "src" / "content" / "articles"
 PUBLIC = ROOT / "public"
@@ -46,8 +48,7 @@ def parse_scalar(raw: str):
     return raw
 
 
-def parse_frontmatter(path: Path) -> dict[str, object]:
-    text = path.read_text(encoding="utf-8")
+def parse_frontmatter(text: str) -> dict[str, object]:
     match = FRONTMATTER_RE.match(text)
     if not match:
         return {}
@@ -108,7 +109,8 @@ def main() -> int:
 
     for path in articles:
         rel = path.relative_to(ROOT)
-        fm = parse_frontmatter(path)
+        text = path.read_text(encoding="utf-8")
+        fm = parse_frontmatter(text)
         if not fm:
             errors.append(f"{rel}: missing or unreadable frontmatter")
             continue
@@ -123,6 +125,9 @@ def main() -> int:
             errors.append(f"{rel}: unexpected draft:true")
         if allowed_draft:
             continue
+
+        if LEGACY_COVER_LABEL_RE.search(text):
+            errors.append(f"{rel}: use neutral wording for the cover note")
 
         missing = sorted(k for k in REQUIRED_BASE if not fm.get(k))
         if not is_draft and missing:

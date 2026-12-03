@@ -33,7 +33,7 @@ coverImage: /covers/cultural-park-theatre-holiday-lighting-2026.png
 
 Cultural Park Theatre hosts its fourth annual Holiday Lighting Ceremony on December 4 in Cape Coral. Admission is free. The program includes a Show Troupe performance, holiday music, light displays, cocoa and crafts. Check the event listing for the starting time.
 
-AI-generated conceptual event illustration; not a photograph or rendering of the actual venue.
+Illustration; not a photograph or rendering of the actual venue.
 
 ## Who is it for?
 

@@ -34,7 +34,7 @@ coverImage: /covers/fort-myers-festival-of-trees-december-2026.png
 
 Fort Myers Festival of Trees returns December 2–6 at the Sidney & Berne Davis Art Center. The downtown celebration features decorated trees created by local businesses, with imaginative displays and festive activities. Check the festival schedule for visiting hours and admission details.
 
-AI-generated conceptual event illustration; not a photograph or rendering of the actual venue.
+Illustration; not a photograph or rendering of the actual venue.
 
 ## Who is it for?
 

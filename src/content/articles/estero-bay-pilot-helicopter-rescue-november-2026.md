@@ -21,7 +21,7 @@ sourceName: Cape Coral Breeze
 sourceUrl: "https://www.capecoralbreeze.com/news/local-news/2026/11/09/plane-lands-in-estero-bay-pilot-rescued/"
 coverImage: /covers/estero-bay-pilot-helicopter-rescue-november-2026.png
 ---
-*AI-generated illustration; not a photograph or reconstruction of the rescue.*
+*Illustration; not a photograph or reconstruction of the rescue.*
 
 ## What happened?
 

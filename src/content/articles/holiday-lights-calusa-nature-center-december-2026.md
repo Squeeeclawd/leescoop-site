@@ -31,7 +31,7 @@ coverImage: /covers/calusa-holiday-lights-fort-myers-2026.png
 
 Calusa Nature Center & Planetarium illuminates its decorated Pine Loop Trail on selected December evenings. Holiday Lights runs 6–9 p.m. on December 4–6, 11–13, 18–20 and 26–27 at 3450 Ortiz Avenue in Fort Myers. Choose a dated ticket through the event page and confirm holiday admission before visiting.
 
-AI-generated conceptual illustration; not a photograph of the light display.
+Illustration; not a photograph of the light display.
 
 ## Who is it for?
 

@@ -33,7 +33,7 @@ coverImage: /covers/coconut-point-tropical-holiday-celebration-2026.png
 
 Coconut Point Mall’s Tropical Holiday Celebration is scheduled for December 5 in Estero. The all-day event begins with a car and truck show and vendor show, followed by entertainment. Santa’s arrival, a holiday parade and the annual tree lighting are also part of the program.
 
-AI-generated conceptual event illustration; not a photograph or rendering of the actual venue.
+Illustration; not a photograph or rendering of the actual venue.
 
 ## Who is it for?
 

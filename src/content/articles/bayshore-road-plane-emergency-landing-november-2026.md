@@ -20,7 +20,7 @@ sourceName: WGCU
 sourceUrl: "https://www.wgcu.org/top-story/2026-11-07/private-plane-lands-on-bayshore-roasd-narrowly-missaing-traffic"
 coverImage: /covers/bayshore-road-plane-emergency-landing-november-2026.png
 ---
-*AI-generated illustration; not a photograph or reconstruction of the incident.*
+*Illustration; not a photograph or reconstruction of the incident.*
 
 ## What happened?
 
