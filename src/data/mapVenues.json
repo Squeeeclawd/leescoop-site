@@ -1,0 +1,170 @@
+{
+  "alliance": {
+    "name": "Alliance for the Arts",
+    "address": "10091 McGregor Blvd., Fort Myers, FL 33919",
+    "lat": 26.594863,
+    "lon": -81.89062,
+    "source": "https://services2.arcgis.com/LvWGAAhHwbCJ2GMP/arcgis/rest/services/NG911_Address_Points/FeatureServer/0/query?f=pjson&where=OBJECTID%3D404581&outFields=LandmkName%2CCommonPlacePrimary%2CFull_Address&outSR=4326",
+    "aliases": [
+      "Alliance for the Arts",
+      "Foulds Theatre, Alliance for the Arts"
+    ],
+    "checked": "2026-12-03",
+    "town": "Fort Myers"
+  },
+  "broadway-palm": {
+    "name": "Broadway Palm Dinner Theatre",
+    "address": "1380 Colonial Boulevard, Fort Myers, FL 33907",
+    "lat": 26.595512,
+    "lon": -81.887894,
+    "source": "https://services2.arcgis.com/LvWGAAhHwbCJ2GMP/arcgis/rest/services/NG911_Address_Points/FeatureServer/0/query?f=pjson&where=OBJECTID%3D404639&outFields=LandmkName%2CCommonPlacePrimary%2CFull_Address&outSR=4326",
+    "aliases": [
+      "Broadway Palm Dinner Theatre",
+      "Off Broadway Palm Theatre"
+    ],
+    "checked": "2026-12-03",
+    "town": "Fort Myers",
+    "addressSource": "https://broadwaypalm.com/contact-us/"
+  },
+  "barbara-mann": {
+    "name": "Barbara B. Mann Performing Arts Hall at FSW",
+    "address": "13350 FSW Parkway, Fort Myers, FL 33919",
+    "lat": 26.551233,
+    "lon": -81.887186,
+    "source": "https://services2.arcgis.com/LvWGAAhHwbCJ2GMP/arcgis/rest/services/NG911_Address_Points/FeatureServer/0/query?f=pjson&where=OBJECTID%3D9519&outFields=LandmkName%2CCommonPlacePrimary%2CFull_Address&outSR=4326",
+    "aliases": [
+      "Barbara B. Mann Performing Arts Hall at FSW",
+      "Barbara B. Mann Performing Arts Hall"
+    ],
+    "checked": "2026-12-03",
+    "town": "Fort Myers"
+  },
+  "bayside": {
+    "name": "Bayside Veterans Park",
+    "address": "645 Old San Carlos Boulevard, Fort Myers Beach, FL 33931",
+    "lat": 26.456542,
+    "lon": -81.954482,
+    "source": "https://services2.arcgis.com/LvWGAAhHwbCJ2GMP/arcgis/rest/services/Park_Locations/FeatureServer/0/query?f=pjson&where=POI_ID%3D%27POI-1893%27&outFields=Name%2CPOI_ID%2CFull_St_Name%2CAdd_Number%2CURL&outSR=4326",
+    "aliases": [
+      "Bayside Veterans Park"
+    ],
+    "checked": "2026-12-03",
+    "town": "Fort Myers Beach"
+  },
+  "sidney-davis": {
+    "name": "Sidney & Berne Davis Art Center",
+    "address": "2301 First Street, Fort Myers, FL 33901",
+    "town": "Fort Myers",
+    "lat": 26.645351,
+    "lon": -81.868502,
+    "source": "https://services2.arcgis.com/LvWGAAhHwbCJ2GMP/arcgis/rest/services/NG911_Address_Points/FeatureServer/0/query?f=pjson&where=OBJECTID%3D401950&outFields=LandmkName%2CCommonPlacePrimary%2CFull_Address&outSR=4326",
+    "aliases": [],
+    "checked": "2026-12-03",
+    "addressSource": "https://www.sbdac.com/"
+  },
+  "hertz": {
+    "name": "Hertz Arena",
+    "address": "11000 Everblades Parkway, Estero, FL 33928",
+    "town": "Estero",
+    "lat": 26.440373,
+    "lon": -81.778667,
+    "source": "https://services2.arcgis.com/LvWGAAhHwbCJ2GMP/arcgis/rest/services/NG911_Address_Points/FeatureServer/0/query?f=pjson&where=OBJECTID%3D627521&outFields=LandmkName%2CCommonPlacePrimary%2CFull_Address&outSR=4326",
+    "aliases": [],
+    "checked": "2026-12-03"
+  },
+  "edison-ford": {
+    "name": "Edison and Ford Winter Estates",
+    "address": "2350 McGregor Boulevard, Fort Myers, FL 33901",
+    "town": "Fort Myers",
+    "lat": 26.634347,
+    "lon": -81.880664,
+    "source": "https://services2.arcgis.com/LvWGAAhHwbCJ2GMP/arcgis/rest/services/NG911_Address_Points/FeatureServer/0/query?f=pjson&where=OBJECTID%3D399431&outFields=LandmkName%2CCommonPlacePrimary%2CFull_Address&outSR=4326",
+    "aliases": [],
+    "checked": "2026-12-03"
+  },
+  "four-freedoms": {
+    "name": "Four Freedoms Park",
+    "address": "4818 Tarpon Court, Cape Coral, FL 33904",
+    "town": "Cape Coral",
+    "lat": 26.561122,
+    "lon": -81.962145,
+    "source": "https://services2.arcgis.com/LvWGAAhHwbCJ2GMP/arcgis/rest/services/NG911_Address_Points/FeatureServer/0/query?f=pjson&where=OBJECTID%3D252139&outFields=LandmkName%2CCommonPlacePrimary%2CFull_Address&outSR=4326",
+    "aliases": [],
+    "checked": "2026-12-03"
+  },
+  "riverside-bonita": {
+    "name": "Riverside Park",
+    "address": "10450 Reynolds Street, Bonita Springs, FL 34135",
+    "town": "Bonita Springs",
+    "lat": 26.340461,
+    "lon": -81.779677,
+    "source": "https://services2.arcgis.com/LvWGAAhHwbCJ2GMP/arcgis/rest/services/NG911_Address_Points/FeatureServer/0/query?f=pjson&where=OBJECTID%3D579954&outFields=LandmkName%2CCommonPlacePrimary%2CFull_Address&outSR=4326",
+    "aliases": [],
+    "checked": "2026-12-03"
+  },
+  "cultural-park-theatre": {
+    "name": "Cultural Park Theatre",
+    "address": "516 Cultural Park Boulevard South, Cape Coral, FL 33990",
+    "town": "Cape Coral",
+    "lat": 26.642217,
+    "lon": -81.959306,
+    "source": "https://services2.arcgis.com/LvWGAAhHwbCJ2GMP/arcgis/rest/services/NG911_Address_Points/FeatureServer/0/query?f=pjson&where=OBJECTID%3D216719&outFields=LandmkName%2CCommonPlacePrimary%2CFull_Address&outSR=4326",
+    "aliases": [],
+    "checked": "2026-12-03"
+  },
+  "calusa-nature": {
+    "name": "Calusa Nature Center & Planetarium",
+    "address": "3450 Ortiz Avenue, Fort Myers, FL 33905",
+    "town": "Fort Myers",
+    "lat": 26.615687,
+    "lon": -81.812491,
+    "source": "https://services2.arcgis.com/LvWGAAhHwbCJ2GMP/arcgis/rest/services/NG911_Address_Points/FeatureServer/0/query?f=pjson&where=OBJECTID%3D468449&outFields=LandmkName%2CCommonPlacePrimary%2CFull_Address&outSR=4326",
+    "aliases": [],
+    "checked": "2026-12-03",
+    "addressSource": "https://www.calusanature.org/"
+  },
+  "bell-tower": {
+    "name": "Bell Tower",
+    "address": "13499 South Cleveland Avenue, Fort Myers, FL 33907",
+    "town": "Fort Myers",
+    "lat": 26.549842,
+    "lon": -81.86998,
+    "source": "https://services2.arcgis.com/LvWGAAhHwbCJ2GMP/arcgis/rest/services/NG911_Address_Points/FeatureServer/0/query?f=pjson&where=OBJECTID%3D324649&outFields=LandmkName%2CCommonPlacePrimary%2CFull_Address&outSR=4326",
+    "aliases": [],
+    "checked": "2026-12-03"
+  },
+  "coconut-point": {
+    "name": "Coconut Point Mall",
+    "address": "23106 Fashion Drive, Estero, FL 33928",
+    "town": "Estero",
+    "lat": 26.404698,
+    "lon": -81.807767,
+    "source": "https://services2.arcgis.com/LvWGAAhHwbCJ2GMP/arcgis/rest/services/NG911_Address_Points/FeatureServer/0/query?f=pjson&where=OBJECTID%3D596439&outFields=LandmkName%2CCommonPlacePrimary%2CFull_Address&outSR=4326",
+    "aliases": [],
+    "checked": "2026-12-03",
+    "addressSource": "https://www.visitfortmyers.com/event/coconut-point-mall-tropical-holiday-celebration/8384"
+  },
+  "arcade": {
+    "name": "Historic Arcade Theatre",
+    "address": "2268 Bay Street, Fort Myers, FL 33901",
+    "town": "Fort Myers",
+    "lat": 26.645324,
+    "lon": -81.869594,
+    "source": "https://www.visitfortmyers.com/listing/florida-repertory-theatre/50544",
+    "aliases": [],
+    "checked": "2026-12-03",
+    "addressSource": "https://www.floridarep.org/contact/"
+  },
+  "big-bounce-old-41": {
+    "name": "Big Bounce America grounds at Old 41 Road",
+    "address": "28001 Old 41 Road, Bonita Springs, FL 34135",
+    "town": "Bonita Springs",
+    "lat": 26.329008,
+    "lon": -81.779784,
+    "source": "https://thebigbounceamerica.com/wp-content/uploads/2025/02/2025-008-Fort-Myers-FL-Adult.pdf#page=2",
+    "addressSource": "https://thebigbounceamerica.com/event/fort-myers/",
+    "arrivalMap": "https://thebigbounceamerica.com/wp-content/uploads/2026/11/Fort-Myers-Map.jpeg",
+    "aliases": [],
+    "checked": "2026-12-03"
+  }
+}

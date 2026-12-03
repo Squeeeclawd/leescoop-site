@@ -72,6 +72,12 @@ audience:
 cost:
 ```
 
+The event map at `/map/` rebuilds from published, active event posts. Use the actual
+venue name and town, and put the confirmed visitor street address in `address`.
+For off-site events, use the meeting place, not the organizer’s office. Do not
+invent a single address for a multi-location event. A post without a confirmed
+map location stays in the list; it does not need a placeholder pin.
+
 Optional verification/image metadata:
 
 ```yaml
