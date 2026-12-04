@@ -314,11 +314,16 @@ def plan(config, day):
     rotating = sorted((s for s in sources if not s.get("anchor")), key=lambda s: s["id"])
     offset = day.toordinal() * config["rotationSize"] % len(rotating)
     selected = anchors + (rotating + rotating)[offset:offset + config["rotationSize"]]
+    communities = [city for city in config["cities"] if city != "Lee County"]
+    # Advance by one even for weekly runs; a Thursday-only job should see every town.
+    social_city = communities[(day.toordinal() // 7 + day.weekday()) % len(communities)] if communities else "Lee County"
     return {
         "date": str(day), "sources": selected, "limits": config["network"],
         "windowsDays": [0, 14, 45, 180], "goals": config["goals"],
         "goalsAre": "editorial-targets-not-caps", "selectionPolicy": publication_policy(config),
         "queries": [f"{city} public events this weekend {day:%B %Y}" for city in config["cities"]],
+        "discoveryOnlySeeds": config.get("discoveryOnly", {}).get("seedUrls", []),
+        "facebookQuery": f'site:facebook.com/events/ "{social_city}" Florida {day:%B %Y}',
         "fetchMode": "bounded_source_fetch_script", "automaticFetchAdapter": True,
     }
 

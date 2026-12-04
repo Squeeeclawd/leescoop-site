@@ -168,7 +168,13 @@
       "anchor": false,
       "lane": "lee",
       "access": "manual_review",
-      "verifiedEndpoint": false
+      "verifiedEndpoint": false,
+      "seedUrls": [
+        "https://leelibrary.librarymarket.com/events/list"
+      ],
+      "articleHosts": [
+        "leelibrary.librarymarket.com"
+      ]
     },
     {
       "id": "parks",
@@ -336,6 +342,56 @@
       "verifiedEndpoint": false,
       "auditStatus": "reachable_no_upcoming_events",
       "currentEventsVerified": false
+    },
+    {
+      "id": "pine-chamber",
+      "name": "Greater Pine Island Chamber of Commerce",
+      "url": "https://www.pineislandchamber.org/",
+      "city": "Pine Island",
+      "family": "community",
+      "anchor": false,
+      "lane": "lee",
+      "access": "manual_review",
+      "verifiedEndpoint": false,
+      "seedUrls": [
+        "https://www.pineislandchamber.org/chamber-events/other-island-events/"
+      ]
+    },
+    {
+      "id": "toptropicals",
+      "name": "TopTropicals Garden Center",
+      "url": "https://toptropicals.com/",
+      "city": "Fort Myers",
+      "family": "outdoors",
+      "anchor": false,
+      "lane": "lee",
+      "access": "manual_review",
+      "verifiedEndpoint": false,
+      "seedUrls": [
+        "https://toptropicals.com/html/toptropicals/events.html"
+      ]
+    },
+    {
+      "id": "sjcca",
+      "name": "St. James City Civic Association",
+      "url": "https://www.sjccapi.org/",
+      "city": "St. James City",
+      "family": "community",
+      "anchor": false,
+      "lane": "lee",
+      "access": "manual_review",
+      "verifiedEndpoint": false
+    },
+    {
+      "id": "bell-tower",
+      "name": "Bell Tower",
+      "url": "https://belltowerfl.com/",
+      "city": "Fort Myers",
+      "family": "community",
+      "anchor": false,
+      "lane": "lee",
+      "access": "manual_review",
+      "verifiedEndpoint": false
     }
   ],
   "categories": [
@@ -522,6 +578,15 @@
         "url": "https://www.bonitaspringsfl.gov/calendar.aspx",
         "status": "dns-failure"
       }
+    ]
+  },
+  "discoveryOnly": {
+    "seedUrls": [
+      "https://carcruisefinder.com/car-shows/tag/lee-county-fl/car-shows/"
+    ],
+    "hosts": [
+      "carcruisefinder.com",
+      "facebook.com"
     ]
   }
 }

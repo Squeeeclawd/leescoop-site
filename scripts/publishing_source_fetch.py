@@ -96,7 +96,8 @@ def remaining_delay(last_started, now, spacing):
 
 
 def allowed_hosts(config):
-    hosts = set()
+    # Discovery directories are readable, not approved publication sources.
+    hosts = set(config.get('discoveryOnly', {}).get('hosts', []))
     for source in config['sources']:
         if source.get('lane') == 'nearby' and not config.get('nearbyEnabled'):
             continue
