@@ -166,5 +166,56 @@
     "arrivalMap": "https://thebigbounceamerica.com/wp-content/uploads/2026/11/Fort-Myers-Map.jpeg",
     "aliases": [],
     "checked": "2026-12-03"
+  },
+  "burroughs-home": {
+    "name": "Burroughs Home",
+    "address": "2505 First Street, Fort Myers, FL 33901",
+    "town": "Fort Myers",
+    "lat": 26.646963,
+    "lon": -81.865862,
+    "source": "https://services2.arcgis.com/LvWGAAhHwbCJ2GMP/arcgis/rest/services/NG911_Address_Points/FeatureServer/0/query?f=json&where=Full_Address%3D%272505+FIRST+ST%27+AND+Post_Comm%3D%27FORT+MYERS%27+AND+Post_Code%3D%2733901%27&outFields=Full_Address%2CPost_Comm%2CPost_Code%2CUnit%2CLandmkName%2CCommonPlacePrimary&outSR=4326",
+    "aliases": [],
+    "checked": "2026-12-04"
+  },
+  "langford-kingston-home": {
+    "name": "Langford-Kingston Home",
+    "address": "2500 First Street, Fort Myers, FL 33901",
+    "town": "Fort Myers",
+    "lat": 26.646453,
+    "lon": -81.865532,
+    "source": "https://services2.arcgis.com/LvWGAAhHwbCJ2GMP/arcgis/rest/services/NG911_Address_Points/FeatureServer/0/query?f=json&where=Full_Address%3D%272500+FIRST+ST%27+AND+Post_Comm%3D%27FORT+MYERS%27+AND+Post_Code%3D%2733901%27&outFields=Full_Address%2CPost_Comm%2CPost_Code%2CUnit%2CLandmkName%2CCommonPlacePrimary&outSR=4326",
+    "aliases": [],
+    "checked": "2026-12-04"
+  },
+  "periwinkle-place": {
+    "name": "Periwinkle Place",
+    "address": "2075 Periwinkle Way, Sanibel, FL 33957",
+    "town": "Sanibel",
+    "lat": 26.438029,
+    "lon": -82.069215,
+    "source": "https://services2.arcgis.com/LvWGAAhHwbCJ2GMP/arcgis/rest/services/NG911_Address_Points/FeatureServer/0/query?f=json&where=Full_Address%3D%272075+PERIWINKLE+WAY%27+AND+Post_Comm%3D%27SANIBEL%27+AND+Post_Code%3D%2733957%27&outFields=Full_Address%2CPost_Comm%2CPost_Code%2CUnit%2CLandmkName%2CCommonPlacePrimary&outSR=4326",
+    "aliases": [],
+    "checked": "2026-12-04"
+  },
+  "green-flash": {
+    "name": "The Green Flash",
+    "address": "15183 Captiva Drive, Captiva, FL 33924",
+    "town": "Captiva",
+    "lat": 26.518011,
+    "lon": -82.190023,
+    "source": "https://services2.arcgis.com/LvWGAAhHwbCJ2GMP/arcgis/rest/services/NG911_Address_Points/FeatureServer/0/query?f=json&where=Full_Address%3D%2715183+CAPTIVA+DR%27+AND+Post_Comm%3D%27CAPTIVA%27+AND+Post_Code%3D%2733924%27&outFields=Full_Address%2CPost_Comm%2CPost_Code%2CUnit%2CLandmkName%2CCommonPlacePrimary&outSR=4326",
+    "aliases": [],
+    "checked": "2026-12-04"
+  },
+  "dixie-fish-company": {
+    "name": "Dixie Fish Company",
+    "address": "714 Fishermans Wharf, Fort Myers Beach, FL 33931",
+    "town": "Fort Myers Beach",
+    "lat": 26.458476,
+    "lon": -81.952304,
+    "source": "https://services2.arcgis.com/LvWGAAhHwbCJ2GMP/arcgis/rest/services/NG911_Address_Points/FeatureServer/0/query?f=json&where=Full_Address%3D%27714+FISHERMANS+WHARF%27+AND+Post_Comm%3D%27FORT+MYERS+BEACH%27+AND+Post_Code%3D%2733931%27&outFields=Full_Address%2CPost_Comm%2CPost_Code%2CUnit%2CLandmkName%2CCommonPlacePrimary&outSR=4326",
+    "aliases": [],
+    "checked": "2026-12-04",
+    "addressSource": "https://dixiefishfmb.com/"
   }
 }

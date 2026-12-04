@@ -28,7 +28,7 @@ ALLOWED_KEYS = {
     "title", "date", "updatedDate", "draft", "featured", "pinned", "ticker", "tickerRank",
     "category", "tags", "excerpt", "coverImage", "author", "contentKind", "sourceType",
     "contentType", "eventDate", "eventEndDate", "eventTime", "city", "location", "venue",
-    "address", "audience", "cost", "sourceName", "sourceUrl", "sourceImageUrl", "verificationUrl",
+    "address", "mapStops", "audience", "cost", "sourceName", "sourceUrl", "sourceImageUrl", "verificationUrl",
     "sourceUrlScope", "sourceEventTitle", "sourceEventStart",
 }
 

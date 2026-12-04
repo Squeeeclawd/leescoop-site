@@ -77,6 +77,12 @@ venue name and town, and put the confirmed visitor street address in `address`.
 For off-site events, use the meeting place, not the organizer’s office. Do not
 invent a single address for a multi-location event. A post without a confirmed
 map location stays in the list; it does not need a placeholder pin.
+For a route or multi-site event, leave the overall address blank and add one
+`mapStops` entry per confirmed public destination. Each entry takes `venue`,
+`town`, a full `address`, a visitor-facing `label` (such as “Parade viewing spot”),
+and the organizer’s `sourceUrl`. Add a quoted local `date` (YYYY-MM-DD), `time`
+or `cost` when that stop differs from the overall event. A stop is not evidence
+of parking, check-in, or free admission unless the organizer says so.
 
 Optional verification/image metadata:
 

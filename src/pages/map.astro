@@ -42,12 +42,12 @@ const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'num
         <section class="street-frame" aria-label="Street map of event venues" hidden>
           <div class="street-top"><strong>Lee County, Florida</strong><span>Venue map</span></div>
           <div id="street-map" aria-label="Map of event venues"></div>
-          <p class="street-caption">Numbers count events. Zoom in or choose a pin to explore a venue.</p>
+          <p class="street-caption">Numbers count event stops. Zoom in or choose a pin to explore a venue.</p>
           <p class="street-status" role="status" hidden></p>
         </section>
         <section id="event-list" class="venue-results" tabindex="-1" aria-labelledby="list-heading">
           <h2 id="list-heading">Upcoming events</h2>
-          <p class="venue-summary" role="status">{events.length} listings · {venues.length} pinned venues</p>
+          <p class="venue-summary" role="status">{new Set(events.map(event => event.slug)).size} listings · {venues.length} pinned venues</p>
           <div class="selected-place" hidden>
             <h3></h3><p></p><a class="selected-directions">Get directions ↗</a>
             <button type="button" class="clear-place">Show all matching events</button>
@@ -59,10 +59,11 @@ const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'num
                 <p class="venue-when">{event.dateText}{event.time && ' · ' + event.time}</p>
                 <h3><a href={event.href}>{event.title}</a></h3>
                 <p class="venue-where">{[event.venue, event.town].filter(Boolean).filter((s,i,a) => a.indexOf(s)===i).join(' · ')}</p>
+                {event.stopLabel && <p class="venue-stop"><a href={event.stopSource}>{event.stopLabel}</a></p>}
                 {event.address && <p class="venue-address">{event.address}</p>}
                 {event.directions && <a class="venue-directions" href={event.directions}>Get directions ↗</a>}
                 {event.cost && <p class="venue-cost">{event.cost}</p>}
-                {!event.venueId && <p class="not-pinned">Not pinned · {event.address ? 'street location not confirmed' : 'see event for location details'}</p>}
+                {!event.venueId && <p class="not-pinned">{event.online ? 'Online event · no travel required' : 'Not pinned · ' + (event.address ? 'street location not confirmed' : 'see event for location details')}</p>}
               </li>
             )}
           </ul>

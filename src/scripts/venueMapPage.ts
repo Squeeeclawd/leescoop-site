@@ -59,7 +59,7 @@ function render(fit = true) {
   if (!counts.has(selected)) selected = '';
   const shown = new Set(matching.filter(row => !selected || row.dataset.venue === selected));
   for (const row of rows) row.hidden = !shown.has(row);
-  matches = shown.size;
+  matches = new Set(Array.from(shown, row => row.dataset.event)).size;
   const venue = venues.get(selected);
   place.hidden = !venue;
   if (venue) {

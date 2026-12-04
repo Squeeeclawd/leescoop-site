@@ -30,6 +30,11 @@ const articles = defineCollection({
     location: z.string().optional(),
     venue: z.string().optional(),
     address: z.string().optional(),
+    mapStops: z.array(z.object({
+      venue: z.string().min(1), town: z.string().min(1), address: z.string().min(1),
+      label: z.string().min(1), sourceUrl: z.string().url().startsWith('https://'),
+      date: z.string().date().optional(), time: z.string().optional(), cost: z.string().optional()
+    })).optional(),
     audience: z.string().optional(),
     cost: z.string().optional(),
 

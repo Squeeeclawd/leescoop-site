@@ -14,14 +14,14 @@ author: LeeScoop
 contentKind: event
 sourceType: official
 contentType: brief
-eventDate: 2026-12-15T12:00:00-05:00
-eventTime: Check the official listing for hours.
+eventDate: 2026-12-15T10:30:00-05:00
+eventTime: 10:30 AM
 city: Fort Myers
 location: Fort Myers
 venue: Edison and Ford Winter Estates (digital program)
 address: ""
 audience: ""
-cost: Check the official listing for prices.
+cost: Free admission
 sourceUrlScope: collection
 sourceEventTitle: "Digital Discussion: Child Soldiers of the Civil War"
 sourceEventStart: "2026-12-15"
@@ -31,7 +31,7 @@ coverImage: /covers/writing-better-dialogue-alliance-fort-myers-2026.png
 ---
 ## What is it?
 
-This Edison Ford discussion is a digital program rather than an on-site tour. The topic is the gap between the minimum enlistment age and the ages of soldiers who actually served. Check the official listing for the time and details on how to join.
+This Edison Ford discussion is a digital program rather than an on-site tour. The topic is the gap between the minimum enlistment age and the ages of soldiers who actually served. The free Zoom program starts at 10:30 a.m. on December 15. Register through the official event page to join.
 
 [Official event details](https://www.edisonfordwinterestates.org/events/digital-discussion-december/).
 

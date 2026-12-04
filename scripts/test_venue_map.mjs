@@ -58,3 +58,22 @@ const offline = await buildVenueMap([event('new-post',{venue:'New venue',address
 assert.equal(offline.events[0].address,street);
 assert.equal(offline.events[0].venueId,null);
 console.log('PASS: event publication, exact verified addresses, ambiguous/nonphysical locations and offline fallback');
+
+const stop = { label:'Participating venue', sourceUrl:'https://example.org/schedule',
+  venue:'Periwinkle Place', town:'Sanibel', address:'2075 Periwinkle Way, Sanibel, FL 33957',
+  date:'2026-12-04', time:'5:00 PM – 8:00 PM', cost:'Free admission' };
+const tour = event('island-tour', { venue:'Sanibel / Captiva',
+  eventDate:new Date('2026-12-04T17:30:00-05:00'), eventEndDate:new Date('2026-12-05T21:00:00-05:00'),
+  mapStops:[stop, {...stop, venue:'The Green Flash', town:'Captiva', date:'2026-12-05',
+    address:'15183 Captiva Drive, Captiva, FL 33924', cost:undefined}] });
+const tourMap = await buildVenueMap([tour], now);
+assert.deepEqual(tourMap.events.map(row => [row.slug,row.town,row.start,row.free]), [
+  ['island-tour','Sanibel','2026-12-04',true], ['island-tour','Captiva','2026-12-05',false]
+]);
+assert.equal(tourMap.venues.length,2);
+const afterFriday = await buildVenueMap([tour], new Date('2026-12-04T20:01:00-05:00'));
+assert.deepEqual(afterFriday.venues.map(pin => pin.id), ['green-flash']);
+assert.equal(afterFriday.events.length,1);
+const webinar = await buildVenueMap([event('digital', {venue:'Online discussion',mapStops:[stop]})], now);
+assert.equal(webinar.events[0].online,true);
+assert.equal(webinar.venues.length,0);

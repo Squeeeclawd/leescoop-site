@@ -32,7 +32,7 @@ export function openStreetMap(container: HTMLElement, venues: Map<string, MapVen
     animate: false,
     iconCreateFunction(cluster) {
       const count = cluster.getAllChildMarkers().reduce((sum, marker) => sum + (totals.get(marker) ?? 0), 0);
-      return pin(count, count + ' events at nearby venues; zoom in', 'venue-pin-cluster');
+      return pin(count, count + ' event stops at nearby venues; zoom in', 'venue-pin-cluster');
     }
   }).addTo(map);
 

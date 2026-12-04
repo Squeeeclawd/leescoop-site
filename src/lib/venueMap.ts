@@ -41,18 +41,40 @@ function registryMatch(name: string, town: string, address: StreetAddress | null
   return address && candidates.length === 1 ? candidates[0].pin : null;
 }
 
+type MapStop = NonNullable<Article['data']['mapStops']>[number];
+
+const onlineVenue = /\b(?:virtual|online|webinar|digital (?:program|discussion))\b/i;
+const multipleVenues = /\b(?:multiple|various) (?:locations|venues)\b|\s\/\s/i;
+function locationText(data: Article['data']) {
+  return [data.venue, data.location === data.city ? '' : data.location].filter(Boolean).join(' ');
+}
+
+function locationsFor(article: Article): {article: Article; stop?: MapStop}[] {
+  const {data} = article;
+  if (!data.mapStops?.length || onlineVenue.test(locationText(data))) return [{article}];
+  return data.mapStops.map(stop => ({
+    stop,
+    article: {...article, data: {...data, city:stop.town, venue:stop.venue, location:stop.venue,
+      address:stop.address, cost:stop.cost ?? data.cost, eventTime:stop.time ?? data.eventTime,
+      // Noon UTC selects the stated Lee County day without parsing it as local midnight.
+      eventDate:stop.date ? new Date(stop.date + 'T12:00:00Z') : data.eventDate,
+      eventEndDate:stop.date ? undefined : data.eventEndDate}}
+  }));
+}
+
 export async function buildVenueMap(articles: Article[], now = siteNow(), lookup = lookupCountyPoints) {
   const pins = new Map<string, VenuePin>();
   const pending: {index: number; address: StreetAddress}[] = [];
-  const events = activeArticles(articles.filter(article => article.data.contentKind === 'event'), now).map((article, index) => {
+  const active = activeArticles(articles.filter(article => article.data.contentKind === 'event'), now);
+  const locations = active.flatMap(locationsFor);
+  const events = locations.map(({article, stop}, index) => {
     const data = article.data;
     const summary = makePlannerEntry(article, now);
     const venue = data.venue?.trim() || '';
     const town = data.city?.trim() || 'Lee County';
-    const eventLocation = data.location === town ? venue : [venue, data.location].join(' ');
-    const nonDestination = /\b(?:virtual|online|webinar|digital (?:program|discussion)|multiple (?:locations|venues)|various (?:locations|venues))\b|\s\/\s/i.test(
-      eventLocation
-    );
+    const location = locationText(data);
+    const online = onlineVenue.test(location);
+    const nonDestination = online || multipleVenues.test(location);
     const rawAddress = data.address?.trim() || '';
     const address = nonDestination ? null : parseStreetAddress(rawAddress, town);
     // An explicit conflicting or malformed location must never default to a venue's usual address.
@@ -61,7 +83,7 @@ export async function buildVenueMap(articles: Article[], now = siteNow(), lookup
     else if (address) pending.push({index, address});
     const displayAddress = pin?.address || address?.display || '';
     return {
-      slug:article.slug, href:summary.href, title:data.title, town, venue:venue || town,
+      stopLabel: stop?.label, stopSource: stop?.sourceUrl, online, slug:article.slug, href:summary.href, title:data.title, town, venue:venue || town,
       start:data.eventDate ? leeCountyDateKey(data.eventDate) : '',
       end:data.eventEndDate ? leeCountyDateKey(data.eventEndDate) : '',
       until:summary.endsAt, dateText:summary.dateText, time:data.eventTime || '',
@@ -86,5 +108,7 @@ export async function buildVenueMap(articles: Article[], now = siteNow(), lookup
     event.venueId = id;
   }
   events.sort((a,b) => (a.start || '9999').localeCompare(b.start || '9999') || a.title.localeCompare(b.title));
-  return {events, venues:[...pins.values()]};
+  const upcoming = events.filter(event => event.until === null || event.until >= now.getTime());
+  const used = new Set(upcoming.map(event => event.venueId));
+  return {events:upcoming, venues:[...pins.values()].filter(pin => used.has(pin.id))};
 }
