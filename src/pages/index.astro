@@ -167,12 +167,15 @@ function tileSearch(article: typeof visible[number]) {
       </div>
     </section>
     <section id="latest-feed" class="discovery-feed" aria-label="Upcoming events and local updates" tabindex="-1">
-      <div class="discovery-feed-status">
-        <p id="feed-result" role="status">Explore Lee County</p>
-        <div class="active-refinements" role="group" aria-label="Active filters" hidden>
-          <button type="button" data-clear-refinement="category" hidden><span></span><b aria-hidden="true">×</b></button>
-          <button type="button" data-clear-refinement="query" hidden><span></span><b aria-hidden="true">×</b></button>
+      <div class="feed-guide-row">
+        <div class="discovery-feed-status">
+          <p id="feed-result" role="status">Explore Lee County</p>
+          <div class="active-refinements" role="group" aria-label="Active filters" hidden>
+            <button type="button" data-clear-refinement="category" hidden><span></span><b aria-hidden="true">×</b></button>
+            <button type="button" data-clear-refinement="query" hidden><span></span><b aria-hidden="true">×</b></button>
+          </div>
         </div>
+        <a class="recurring-guide-link" href="/recurring/">Recurring events guide <span aria-hidden="true">→</span></a>
       </div>
       <p id="action-status" role="status" class="discovery-action-status"></p>
       <noscript>

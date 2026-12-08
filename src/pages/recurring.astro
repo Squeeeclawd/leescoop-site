@@ -1,0 +1,87 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import schedules from '@/data/recurringEvents.json';
+import { leeCountyDateKey } from '@/lib/content';
+import { eventMapUrl } from '@/lib/eventMap';
+import '@/styles/discovery.css';
+
+const today = leeCountyDateKey();
+// Compare only the precision confirmed by the organizer (month or exact day).
+const series = schedules.filter(({ confirmedThrough }) =>
+  !confirmedThrough || today.slice(0, confirmedThrough.length) <= confirmedThrough
+);
+const groupId = (kind: string) => kind.toLowerCase().replaceAll(' ', '-');
+const kinds = [...new Set(series.map(event => event.kind))];
+const formatChecked = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+---
+<BaseLayout title="Recurring events in Lee County | LeeScoop" description="Find Lee County’s regular markets, art walks and other recurring outings, with organizer schedules and locations.">
+  <div class="discovery-shell">
+    <a class="discovery-skip" href="#guide">Skip to recurring events</a>
+    <Header />
+    <main class="guide wrap" id="guide" data-pagefind-body>
+      <header class="edition-masthead">
+        <div>
+          <h1 class="discovery-heading">Recurring <em>events.</em></h1>
+          <p class="intro">Lee County’s regular outings, with schedules, seasonal dates and where to go.</p>
+        </div>
+        <a href="/">Dated event listings <span aria-hidden="true">→</span></a>
+      </header>
+      {kinds.length > 1 && <nav class="categories" aria-label="Types of recurring outings">
+        {kinds.map(kind => <a href={`#${groupId(kind)}`}>{kind}</a>)}
+      </nav>}
+      {kinds.map(kind => (
+        <section class="category" aria-labelledby={groupId(kind)}>
+          <h2 id={groupId(kind)}>{kind}</h2>
+          <ul class="series-list">
+            {series.filter(event => event.kind === kind).map(event => {
+              const mapUrl = eventMapUrl(event.address, event.town);
+              return (
+                <li>
+                  <p class="town">{event.town}</p>
+                  <h3>{event.name}</h3>
+                  <p class="schedule">{event.schedule}</p>
+                  {event.season && <p>{event.season}</p>}
+                  {event.exceptions && <p class="exception">{event.exceptions}</p>}
+                  <div class="place">
+                    <span>{event.venue}</span>
+                    {mapUrl ? <a href={mapUrl}>{event.address}</a> : <span>{event.address}</span>}
+                  </div>
+                  <div class="source">
+                    <a href={event.organizerUrl} aria-label={`Organizer schedule for ${event.name}`}>Organizer schedule <span aria-hidden="true">↗</span></a>
+                    <small>Checked <time datetime={event.verifiedOn}>{formatChecked.format(new Date(event.verifiedOn + 'T12:00:00Z'))}</time></small>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+      {!series.length && <p>No recurring schedules are confirmed right now.</p>}
+    </main>
+    <Footer />
+  </div>
+</BaseLayout>
+
+<style>
+  .guide { padding-bottom: clamp(3rem, 7vw, 6rem); }
+  .intro { max-width: 48ch; margin: 1rem 0 0; color: var(--muted); }
+  .guide a { color: #225e54; text-decoration: underline; text-underline-offset: .2em; }
+  .guide a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .categories { display: flex; flex-wrap: wrap; gap: 0 1.2rem; border-bottom: 1px solid var(--rule); }
+  .categories a { display: inline-flex; align-items: center; min-height: 44px; font-size: .9rem; font-weight: 650; }
+  .category { margin-top: clamp(1.7rem, 4vw, 3rem); }
+  .category h2 { margin: 0 0 1rem; font: 500 clamp(1.8rem, 3.6vw, 2.6rem)/1.1 var(--display); }
+  .series-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
+  .series-list li { display: flex; flex-direction: column; align-items: flex-start; padding: 1.25rem; border: 1px solid var(--rule); border-top: 3px solid #678975; background: #fffdf7; }
+  .series-list h3 { margin: .3rem 0 .7rem; font: 600 1.55rem/1.12 var(--display); }
+  .series-list p { margin: 0 0 .3rem; }
+  .town, .source small { color: var(--muted); font-size: .8rem; }
+  .town, .schedule { font-weight: 700; }
+  .exception { border-left: 2px solid var(--accent); padding-left: .65rem; }
+  .place { display: grid; gap: .15rem; padding: .65rem 0 1.05rem; font-size: .95rem; }
+  .source { align-self: stretch; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .25rem .65rem; border-top: 1px solid var(--rule); margin-top: auto; padding-top: .65rem; }
+  .source a { display: inline-flex; gap: .3em; align-items: center; min-height: 44px; font-weight: 650; font-size: .9rem; }
+  @media (max-width: 600px) { .guide .edition-masthead { align-items: flex-start; flex-direction: column; } }
+</style>
