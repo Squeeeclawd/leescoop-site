@@ -10,7 +10,7 @@
   }[char]));
 
   const linkHtml = (url, label) => {
-    if (!url) return '';
+    if (!/^https?:\/\//i.test(url || '')) return '';
     return `<a class="read-link" href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(label)}</a>`;
   };
 
@@ -56,15 +56,33 @@
         </div>
         <dl>
           <div><dt>Where</dt><dd>${escapeHtml(item.venue)}${item.city ? ` · ${escapeHtml(item.city)}` : ''}${item.address ? `<br>${escapeHtml(item.address)}` : ''}</dd></div>
-          <div><dt>Organizer</dt><dd>${escapeHtml(item.organizerName)} · ${escapeHtml(item.organizerEmail)}${item.organizerPhone ? ` · ${escapeHtml(item.organizerPhone)}` : ''}</dd></div>
+          <div><dt>Organizer</dt><dd>${escapeHtml(item.organizerName)} · ${escapeHtml(item.organizerEmail || 'Contact missing · check the original payment record')}${item.organizerPhone ? ` · ${escapeHtml(item.organizerPhone)}` : ''}</dd></div>
           <div><dt>Description</dt><dd>${escapeHtml(item.description)}</dd></div>
           ${imageHtml(item)}
           ${item.notes ? `<div><dt>Notes</dt><dd>${escapeHtml(item.notes)}</dd></div>` : ''}
           <div><dt>Links</dt><dd>${[linkHtml(item.eventUrl, 'Event page'), linkHtml(item.ticketUrl, 'Tickets / RSVP')].filter(Boolean).join(' · ') || '—'}</dd></div>
         </dl>
+        ${item.paymentStatus === 'paid' && item.status === 'paid_pending_review' ?
+          `<button type="button" data-review="queued_for_article" data-id="${escapeHtml(item.id)}">Accept for writing</button>
+           <button type="button" data-review="rejected" data-id="${escapeHtml(item.id)}">Decline</button>` :
+          item.paymentStatus === 'paid' && item.status === 'queued_for_article' ?
+          `<button type="button" data-review="published" data-id="${escapeHtml(item.id)}">Record as published</button>` : ''}
       </article>
     `).join('');
   };
+
+  root.addEventListener('click', async event => {
+    const btn = event.target.closest('button[data-review]');
+    if (!btn || !confirm('Record “' + btn.textContent + '” for this submission? This only updates the review queue.')) return;
+    btn.disabled = true;
+    try {
+      const res = await fetch('/api/admin/event-submissions',{method:'POST',headers:{'content-type':'application/json'},
+        body:JSON.stringify({id:btn.dataset.id,status:btn.dataset.review})});
+      const result = await res.json();
+      if (!res.ok || !result.ok) throw Error(result.error || 'Could not update review.');
+      location.reload();
+    } catch (error) { btn.disabled = false; alert(error.message); }
+  });
 
   fetch('/api/admin/event-submissions?limit=100', { headers: { accept: 'application/json' } })
     .then(async (response) => {

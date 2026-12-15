@@ -1,31 +1,158 @@
 ---
-import SubpageLayout from '@/layouts/SubpageLayout.astro';
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
+import ResponsiveCover from '@/components/ResponsiveCover.astro';
+import { activeArticles, articlePath, eventSessionData, hasPublishedPrice, isFreeEvent, siteNow } from '@/lib/content';
+import { recurringOccurrences } from '@/lib/recurring';
+import { dateWindowsAt, weekendLabel } from '@/lib/discoveryWindows';
+import { pickCount, weekendPick } from '@/lib/weekendPicks';
+import '@/styles/discovery.css';
 
-const shareUrl = new URL('/community-highlights/', Astro.site ?? 'https://leescoop.com').toString();
+const now = siteNow();
+const { weekend } = dateWindowsAt(now);
+const events = activeArticles(await getCollection('articles'), now)
+  .filter(article => article.data.contentKind === 'event' && (article.data.city || article.data.category) === 'Fort Myers'
+    && article.data.venue && article.data.sourceUrl?.startsWith('https://') && hasPublishedPrice(article))
+  .map(article => {
+    const sessions = eventSessionData(article);
+    return { slug:article.slug, data:article.data, href:articlePath(article), free:isFreeEvent(article), sessions, pick: weekendPick(sessions, weekend, 'all', now.getTime()) };
+  }).filter(row => row.sessions.length);
+const recurring = recurringOccurrences(now).filter(row =>
+  row.town === 'Fort Myers' && /^free\b|\$\d/i.test(row.cost)
+  && !events.some(a => a.data.sourceUrl === row.organizerUrl && a.sessions.some(s => s.startKey === row.session.startKey))
+).map(row => ({
+  slug:'guide-' + row.href.split('#')[1] + '-' + row.session.startKey, href:row.href,
+  data:{ title:row.name, venue:row.venue, address:row.address, sourceUrl:row.organizerUrl, cost:row.cost,
+    coverImage:row.name === 'Alliance Morning Market' ? '/covers/alliance-morning-market-august-2026.png' : undefined },
+  free:/^free\b/i.test(row.cost), sessions:[row.session], pick:weekendPick([row.session], weekend, 'all', now.getTime())
+}));
+const candidates = [...events, ...recurring]
+  .sort((a, b) => (a.pick?.order ?? Infinity) - (b.pick?.order ?? Infinity));
+const count = candidates.filter(row => row.pick).length;
 ---
-<SubpageLayout
-  title="LeeScoop Community Highlights"
-  description="Your scoop on Lee County. Local events, news, and useful updates without the noise."
-  image="/branding/leescoop-social-art.png"
-  imageWidth={1254}
-  imageHeight={1254}
-  canonicalUrl={shareUrl}
->
-  <Header />
-  <main class="wrap article-shell">
-    <section class="panel-glow local-post-body">
-      <p class="eyebrow">LeeScoop</p>
-      <h1>Community highlights for Lee County</h1>
-      <p class="lede">Local events, news, and useful updates without the noise.</p>
-      <p><a class="button primary" href="/">Open LeeScoop</a></p>
-    </section>
-  </main>
-  <Footer />
-  <script is:inline>
-    window.setTimeout(() => {
-      window.location.replace('/');
-    }, 900);
+<BaseLayout title="Fort Myers this weekend | LeeScoop" description="Find Saturday and Sunday outings in Fort Myers with local start times, venues, admission prices and links to organizers." image="/branding/leescoop-social-art.png" imageWidth={1254} imageHeight={1254}>
+  <div class="discovery-shell">
+    <a class="discovery-skip" href="#picks">Skip to weekend picks</a>
+    <Header />
+    <main class="homepage-main discovery weekend-edition">
+      <header class="weekend-heading">
+        <div>
+          <p class="edition-dateline" data-weekend-date>{weekendLabel(weekend)}</p>
+          <h1 class="discovery-heading">Fort Myers <em>this weekend</em></h1>
+        </div>
+        <p>Local times · Saturday and Sunday</p>
+      </header>
+      <div class="weekend-controls discovery-dates" role="group" aria-label="Filter Fort Myers weekend picks" hidden>
+        <button type="button" data-day="all" aria-pressed="true">Both days</button>
+        <button type="button" data-day="sat" aria-pressed="false">Sat {Number(weekend.start.slice(-2))}</button>
+        <button type="button" data-day="sun" aria-pressed="false">Sun {Number(weekend.end.slice(-2))}</button>
+        <button type="button" data-free-toggle aria-pressed="false">Free</button>
+      </div>
+      <p class="weekend-count" role="status" data-pick-count>{pickCount(count, 'all', false)}</p>
+      <section class="weekend-list" id="picks" aria-label="Fort Myers outings" tabindex="-1">
+        {candidates.map(({ slug, data, href, free, sessions, pick }) => (
+          <article id={'listing-' + slug} class="weekend-pick" data-sessions={JSON.stringify(sessions)} data-free={String(free)} hidden={!pick}>
+            <div>
+              <p class="pick-when" data-pick-when>{pick?.label}</p>
+              <h2><a data-story href={href}>{data.title}</a></h2>
+              <p>{data.venue}</p>
+              {data.address && <p>{data.address}</p>}
+              <p class="pick-price">{data.cost}</p>
+              <div class="pick-links">
+                <a href={data.sourceUrl} aria-label={'Organizer for ' + data.title}>Organizer <span aria-hidden="true">↗</span></a>
+                <a data-story href={href} aria-label={'Details for ' + data.title}>Event details <span aria-hidden="true">→</span></a>
+              </div>
+            </div>
+            {data.coverImage && <a class="pick-art" href={href} data-story tabindex="-1" aria-hidden="true">
+              <ResponsiveCover src={data.coverImage} alt="" loading="lazy" width={1216} height={704} sizes="(max-width: 640px) 84px, 255px" />
+            </a>}
+          </article>
+        ))}
+      </section>
+      <div class="weekend-empty" hidden={count > 0}>
+        <p data-empty-copy>No more Fort Myers outings with confirmed times and prices are listed this weekend.</p>
+        <button type="button" data-all-picks hidden>See all picks</button>
+      </div>
+      <nav class="weekend-more" aria-label="Find more events">
+        <a href="/?area=Fort+Myers&amp;when=weekend#browse">More in Fort Myers this weekend →</a>
+        <a href="/?area=Fort+Myers#browse">All Fort Myers events →</a>
+        <a href="/recurring/">Markets and recurring events →</a>
+        <a href="/#browse">All Lee County events →</a>
+      </nav>
+    </main>
+    <Footer />
+  </div>
+  <script>
+    import '@/scripts/rememberDiscovery';
+    import { dateWindowsAt, weekendLabel } from '@/lib/discoveryWindows';
+    import { pickCount, weekendPick, type PickDay } from '@/lib/weekendPicks';
+    const controls = document.querySelector<HTMLElement>('.weekend-controls')!;
+    const dayButtons = controls.querySelectorAll<HTMLButtonElement>('[data-day]');
+    const freeButton = controls.querySelector<HTMLButtonElement>('[data-free-toggle]')!;
+    const reset = document.querySelector<HTMLButtonElement>('[data-all-picks]')!;
+    const list = document.querySelector<HTMLElement>('.weekend-list')!;
+    const empty = document.querySelector<HTMLElement>('.weekend-empty')!;
+    const candidates = Array.from(list.querySelectorAll<HTMLElement>('.weekend-pick'), card => ({
+      card, sessions: JSON.parse(card.dataset.sessions!), when: card.querySelector<HTMLElement>('[data-pick-when]')!
+    }));
+    let day: PickDay = 'all';
+    let free = false;
+    function render() {
+      const now = new Date();
+      const { weekend } = dateWindowsAt(now);
+      document.querySelector('[data-weekend-date]')!.textContent = weekendLabel(weekend);
+      for (const button of dayButtons) {
+        const value = button.dataset.day;
+        if (value !== 'all') button.textContent = value === 'sat' ? 'Sat ' + Number(weekend.start.slice(-2)) : 'Sun ' + Number(weekend.end.slice(-2));
+        button.setAttribute('aria-pressed', String(value === day));
+      }
+      freeButton.setAttribute('aria-pressed', String(free));
+      const available = [];
+      for (const {card, when, sessions} of candidates) {
+        const pick = weekendPick(sessions, weekend, day, now.getTime());
+        card.hidden = !pick || (free && card.dataset.free !== 'true');
+        if (!card.hidden && pick) {
+          when.textContent = pick.label;
+          available.push({card, order: pick.order});
+        }
+      }
+      // Keep tab order the same as visual order. Don't move already sorted, focused rows.
+      available.sort((a, b) => a.order - b.order).forEach(({card}, index) => {
+        if (list.children[index] !== card) list.insertBefore(card, list.children[index]);
+      });
+      const message = pickCount(available.length, day, free);
+      const count = document.querySelector('[data-pick-count]')!;
+      if (count.textContent !== message) count.textContent = message;
+      empty.hidden = available.length > 0;
+      reset.hidden = day === 'all' && !free;
+      empty.querySelector('[data-empty-copy]')!.textContent = reset.hidden
+        ? 'No more Fort Myers outings with confirmed times and prices are listed this weekend.'
+        : 'No picks match these filters. Try both days or include paid events.';
+    }
+    function restore() {
+      const params = new URL(location.href).searchParams;
+      const requested = params.get('day');
+      day = requested === 'sat' || requested === 'sun' ? requested : 'all';
+      free = params.get('free') === '1';
+      render();
+    }
+    function update() {
+      const url = new URL(location.href);
+      if (day === 'all') url.searchParams.delete('day'); else url.searchParams.set('day', day);
+      if (free) url.searchParams.set('free', '1'); else url.searchParams.delete('free');
+      try { history.replaceState(history.state, '', url); } catch { /* Filters still work in embedded browsers. */ }
+      render();
+    }
+    for (const button of dayButtons) button.addEventListener('click', () => { day = button.dataset.day as PickDay; update(); });
+    freeButton.addEventListener('click', () => { free = !free; update(); });
+    reset.addEventListener('click', () => { day = 'all'; free = false; update(); dayButtons[0].focus(); });
+    controls.hidden = false;
+    restore();
+    window.addEventListener('popstate', restore);
+    window.addEventListener('pageshow', restore);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+    window.setInterval(render, 60_000);
   </script>
-</SubpageLayout>
+</BaseLayout>

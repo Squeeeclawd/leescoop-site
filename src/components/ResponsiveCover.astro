@@ -1,0 +1,13 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+interface Props extends HTMLAttributes<'img'> {
+  src: string;
+  alt: string;
+}
+const { src, alt, sizes = '(max-width: 640px) 92vw, 390px', width = 1216, height = 704,
+  loading = 'lazy', decoding = 'async', ...attrs } = Astro.props;
+const local = /^\/(?:covers\/[^/]+\.(?:png|jpg|jpeg)|branding\/leescoop-logo\.png)$/i.test(src);
+const srcset = local && import.meta.env.PROD ? [240, 520, 960].map(w =>
+  '/media/' + src.split('/').pop() + '.' + w + '.webp ' + w + 'w').join(', ') : undefined;
+---
+<img {src} {alt} {srcset} sizes={srcset ? sizes : undefined} {width} {height} {loading} {decoding} {...attrs} />

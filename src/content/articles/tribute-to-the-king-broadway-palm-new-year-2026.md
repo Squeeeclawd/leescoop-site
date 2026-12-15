@@ -16,6 +16,10 @@ sourceType: official
 contentType: brief
 eventDate: 2026-12-31T12:00:00-05:00
 eventEndDate: 2027-01-02T23:59:59-05:00
+eventSessions:
+  - {"date": "2026-12-31"}
+  - {"date": "2027-01-01"}
+  - {"date": "2027-01-02"}
 eventTime: Performance times vary; choose a date on the ticket page.
 city: Fort Myers
 location: Fort Myers

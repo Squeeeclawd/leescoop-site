@@ -102,6 +102,10 @@
     });
   }
 
+  form.addEventListener('invalid', event => {
+    const details = event.target.closest('details');
+    if (details) details.open = true;
+  }, true);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const button = form.querySelector('button[type="submit"]');
@@ -110,14 +114,7 @@
       button.disabled = true;
       button.textContent = 'Submitting…';
     }
-    const missing = [];
-    if (!fieldValue('eventDate')) missing.push('date');
-    if (!fieldValue('venue')) missing.push('venue');
-    if (!fieldValue('city')) missing.push('city/area');
-    if (!fieldValue('description')) missing.push('description');
-    if (!fieldValue('organizerName')) missing.push('organizer name');
-    if (!fieldValue('organizerEmail')) missing.push('email/contact');
-    setStatus(missing.length ? `Saving your event details. Missing: ${missing.join(', ')} — you can still submit.` : 'Saving your event details…');
+    setStatus('Saving your event details…');
 
     const payload = {
       website: fieldValue('website'),

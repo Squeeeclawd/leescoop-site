@@ -17,6 +17,14 @@ sourceType: official
 contentType: brief
 eventDate: 2027-03-11T19:00:00-05:00
 eventEndDate: 2027-03-14T23:59:59-04:00
+eventSessions:
+  - {"date": "2027-03-11", "start": "19:00"}
+  - {"date": "2027-03-12", "start": "19:00"}
+  - {"date": "2027-03-13", "start": "11:00"}
+  - {"date": "2027-03-13", "start": "15:00"}
+  - {"date": "2027-03-13", "start": "19:00"}
+  - {"date": "2027-03-14", "start": "12:00"}
+  - {"date": "2027-03-14", "start": "16:00"}
 eventTime: "March 11–12: 7 p.m.; March 13: 11 a.m., 3 and 7 p.m.; March 14: noon and 4 p.m."
 city: Estero
 location: Estero

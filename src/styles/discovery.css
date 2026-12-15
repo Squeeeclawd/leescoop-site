@@ -274,7 +274,16 @@
   .discovery .home-tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
-  .discovery .home-tile-grid { grid-template-columns: 1fr; gap: 25px; }
+  .discovery .home-tile-grid { grid-template-columns: 1fr; gap: 18px; }
+  .discovery .home-tile { display: block; border-bottom: 1px solid var(--rule); }
+  .discovery .discovery-card-body { display: block; border: 0; padding: 0 0 8px; }
+  .discovery .discovery-media { float: right; width: clamp(80px, 23vw, 96px); margin: 1px 0 8px 12px; }
+  .discovery .discovery-image-link img { aspect-ratio: 4 / 3; border-radius: 4px; }
+  .discovery .discovery-media figcaption { position: static; font-size: .62rem; padding: 2px 3px; }
+  .discovery .discovery-card .discovery-excerpt { display: none; }
+  .discovery .discovery-card h2 { font-size: clamp(1.36rem, 5.6vw, 1.65rem); margin-bottom: 7px; }
+  .discovery .discovery-actions { clear: both; }
+  .discovery .discovery-date { margin-block: 5px; }
   .discovery-shell .home-brand-row { flex-wrap: nowrap; }
   .discovery-shell .header-actions { display: flex; }
   .discovery-shell .header-actions .main-nav { display: none; }
@@ -294,11 +303,81 @@
   .discovery button, .discovery summary { font-size: .77rem; padding: 8px 10px; }
   .discovery-more { margin-left: auto; }
   .discovery-feed-status { padding: 9px 0; }
-  .discovery-card h2 { font-size: clamp(1.65rem, 6.8vw, 2.4rem); }
 }
 @media (max-width: 380px) {
   .discovery button, .discovery summary { padding-inline: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .discovery-shell *, .discovery-shell *::before, .discovery-shell *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
+
+/* The permanent Fort Myers entry opens directly on a dated, text-first shortlist. */
+.homepage-main.weekend-edition { max-width: 900px; padding-bottom: clamp(42px, 7vw, 78px); }
+.weekend-heading { padding: clamp(22px, 4vw, 40px) 0 16px; border-bottom: 2px solid var(--ink); }
+.weekend-heading .discovery-heading { font-size: clamp(2.4rem, 6vw, 4.7rem); }
+.weekend-heading p:last-child { margin: 12px 0 0; font-size: .77rem; letter-spacing: .055em; text-transform: uppercase; font-weight: 700; color: var(--muted); }
+.weekend-controls { padding-top: 16px; }
+.weekend-count { margin: 12px 0; font-size: .85rem; font-weight: 700; }
+.weekend-pick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(140px, 28%); align-items: center; gap: 5%; padding: 20px 0 14px; border-top: 1px solid #a8bab0; scroll-margin-top: 15px; }
+.weekend-pick > :only-child { grid-column: 1 / -1; }
+.weekend-pick .pick-art { display: block; }
+.pick-art img { display: block; width: 100%; height: auto; aspect-ratio: 1216 / 704; object-fit: cover; }
+.weekend-pick h2 { margin: 6px 0; font: 600 clamp(1.45rem, 3vw, 2rem)/1.1 var(--display); letter-spacing: -.028em; overflow-wrap: anywhere; }
+.weekend-pick h2 a { color: inherit; text-decoration: none; }
+.weekend-pick h2 a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+.weekend-pick p { margin: 3px 0; font-size: .93rem; line-height: 1.42; }
+.weekend-pick .pick-when { color: #a63719; font-weight: 750; margin-top: 0; }
+.weekend-pick .pick-price { font-weight: 700; margin-top: 6px; }
+.pick-links, .weekend-more { display: flex; align-items: center; gap: 0 20px; flex-wrap: wrap; }
+.pick-links a, .weekend-more a, .edition-links a { display: inline-flex; align-items: center; gap: .35em; min-height: 44px; color: #005a60; font-size: .87rem; font-weight: 700; text-decoration: underline; text-underline-offset: .22em; }
+.pick-links a:hover, .weekend-more a:hover, .edition-links a:hover { color: #9e341a; }
+.weekend-more { border-top: 2px solid var(--ink); padding-top: 10px; }
+.weekend-empty { border-top: 1px solid var(--rule); padding: 12px 0 24px; }
+.weekend-empty p { max-width: 50ch; line-height: 1.45; }
+@media (max-width: 640px) {
+  .weekend-heading { border: none; padding: 20px 0 0; }
+  .weekend-heading .discovery-heading { font-size: clamp(2.1rem, 9vw, 2.65rem); letter-spacing: -.045em; }
+  .weekend-heading .discovery-heading em { display: block; }
+  .weekend-heading p:last-child { font-size: .7rem; margin-top: 9px; }
+  .weekend-controls { gap: 5px; padding-top: 13px; }
+  .weekend-pick { grid-template-columns: minmax(0, 1fr) 84px; gap: 0 12px; padding: 14px 0 7px; }
+  .weekend-pick > div { display: contents; }
+  .weekend-pick > div > * { grid-column: 1 / -1; }
+  .weekend-pick:has(.pick-art) h2 { grid-area: 2 / 1 / 3 / 2; }
+  .weekend-pick .pick-art { grid-area: 2 / 2 / 3 / 3; }
+  .pick-art img { aspect-ratio: 4 / 3; border-radius: 4px; }
+  .weekend-pick p { font-size: .88rem; }
+  .weekend-pick h2 { font-size: 1.45rem; }
+  .weekend-more { display: grid; gap: 0; }
+}
+.edition-links { display: flex; gap: 0 18px; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--rule); }
+.discovery .past-news { display: inline-flex; align-items: center; min-height: 44px; padding-inline: .3rem; color: var(--ink); font-weight: 650; font-size: .82rem; text-decoration: underline; text-underline-offset: .2em; }
+.discovery .discovery-map-link { display: flex; align-items: center; min-height: 44px; margin-top: 4px; }
+.discovery .home-tile { scroll-margin-top: 16px; }
+.discovery .discovery-actions { column-gap: 8px; }
+.discovery .discovery-actions :is(button,a) { min-height: 44px; }
+@media (max-width: 760px) {
+  .edition-links { gap: 0 14px; }
+  .edition-links a { font-size: .79rem; }
+  .edition-planner { min-height: 44px; }
+  .discovery .past-news { font-size: .77rem; }
+  .discovery .discovery-dates button { padding-inline: 9px; }
+  .discovery .discovery-actions { column-gap: 3px; }
+}
+@media (max-width: 420px) {
+  .discovery .discovery-dates [data-count-date-window] { display: none; }
+  .discovery .discovery-filter-top, .discovery .discovery-dates { gap: 4px; }
+  .discovery .discovery-filter-top :is(button,summary,.past-news), .discovery .discovery-dates button { padding-inline: 7px; }
+  .discovery .discovery-filter-top .past-news { padding-inline: 2px; }
+}
+
+.discovery .discovery-dates .wide-label { font-size: inherit; opacity: 1; }
+.discovery #filter-clear-all { padding: 4px 6px; border: 0; text-decoration: underline; text-underline-offset: .18em; }
+@media (max-width: 375px) {
+  .discovery .wide-label { display: none; }
+  .discovery .discovery-filter-top { justify-content: space-between; }
+  .discovery .discovery-more { margin-inline-start: 0; }
+  .discovery .discovery-more summary::after { content: none; }
+  .discovery .discovery-filter-top :is(button,summary), .discovery .discovery-dates button { padding-inline: 6px; }
+  .discovery .discovery-filter-top .past-news { padding-inline: 3px; }
 }

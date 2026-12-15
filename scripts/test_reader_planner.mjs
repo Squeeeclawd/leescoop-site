@@ -5,7 +5,7 @@ import { openSavedPlans, SAVED_PLANS_KEY } from '../src/lib/savedPlans.ts';
 const now = new Date('2026-11-23T18:00:00-05:00');
 const event = (slug, start, end) => makePlannerEntry({
   slug, data: {title: slug, contentKind: 'event', eventDate: start ? new Date(start) : undefined,
-    eventEndDate: end ? new Date(end) : undefined, city: 'Fort Myers'}
+    eventEndDate: end ? new Date(end) : undefined, eventSchedule: end ? 'continuous' : undefined, city: 'Fort Myers'}
 }, now);
 const entries = [
   event('later', '2026-12-18T10:00:00-05:00'),
@@ -36,7 +36,8 @@ assert.equal(entries[1].calendarHref, null);
 assert.equal(entries[3].calendarHref, null);
 assert.equal(entries[4].calendarHref, null);
 const cutoff = new Date(entries[2].endsAt);
-assert.equal(groupSavedPlans(entries, ['ongoing'], cutoff).upcoming.length, 1);
+assert.equal(groupSavedPlans(entries, ['ongoing'], new Date(cutoff.getTime() - 1)).upcoming.length, 1);
+assert.equal(groupSavedPlans(entries, ['ongoing'], cutoff).past.length, 1);
 assert.equal(groupSavedPlans(entries, ['ongoing'], new Date(cutoff.getTime() + 1)).past.length, 1);
 
 let storage = '["legacy",null,"legacy"]';

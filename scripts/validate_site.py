@@ -29,7 +29,7 @@ ALLOWED_KEYS = {
     "category", "tags", "excerpt", "coverImage", "author", "contentKind", "sourceType",
     "contentType", "eventDate", "eventEndDate", "eventTime", "city", "location", "venue",
     "address", "mapStops", "audience", "cost", "sourceName", "sourceUrl", "sourceImageUrl", "verificationUrl",
-    "sourceUrlScope", "sourceEventTitle", "sourceEventStart",
+    "sourceUrlScope", "sourceEventTitle", "sourceEventStart", "eventSessions", "eventStatus", "eventSchedule",
 }
 
 REQUIRED_BASE = {"title", "date", "category", "excerpt", "contentKind", "sourceType", "sourceUrl"}

@@ -16,6 +16,7 @@ sourceType: official
 contentType: brief
 eventDate: 2026-11-20T19:30:00-05:00
 eventEndDate: 2026-12-30T23:59:59-05:00
+eventSchedule: select
 eventTime: "Opening night 7:30 PM (dinner 5:30 PM); later times vary"
 city: Fort Myers
 location: Fort Myers

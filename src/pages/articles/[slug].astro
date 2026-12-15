@@ -1,13 +1,23 @@
 ---
 import { getCollection } from 'astro:content';
-import ArticlePage from '@/layouts/ArticlePage.astro';
-import { isPublished } from '@/lib/content';
+import { articlePath, isPublished } from '@/lib/content';
 
+// Pages middleware issues an HTTP 301. Preserve a small fallback for static previews.
 export async function getStaticPaths() {
-  const articles = await getCollection('articles');
-  return articles.filter(isPublished).map((article) => ({ params: { slug: article.slug }, props: { article } }));
+  return (await getCollection('articles')).filter(isPublished)
+    .map(article => ({ params: { slug: article.slug } }));
 }
-
-const { article } = Astro.props;
+const target = articlePath(Astro.params.slug!);
+const url = new URL(target, Astro.site);
 ---
-<ArticlePage article={article} />
+<!doctype html>
+<html lang="en"><head>
+  <meta charset="utf-8" />
+  <title>LeeScoop · Article moved</title>
+  <link rel="canonical" href={url} />
+  <meta name="robots" content="noindex,follow" />
+  <meta property="og:url" content={url} />
+  <noscript><meta http-equiv="refresh" content={'0;url=' + target} /></noscript>
+</head><body><a href={target}>Continue to the article</a>
+  <script is:inline>location.replace(document.querySelector('a').pathname + location.search + location.hash)</script>
+</body></html>

@@ -12,6 +12,7 @@ const entries = published.map(article => makePlannerEntry(article));
 const sections = [
   { key: 'upcoming', title: 'Upcoming events' },
   { key: 'reading', title: 'Saved reading' },
+  { key: 'unavailable', title: 'Sold out or cancelled' },
   { key: 'past', title: 'Past events' }
 ] as const;
 ---
@@ -43,7 +44,7 @@ const sections = [
             <h2 id={key}>{title}</h2>
             {key === 'upcoming' && <button type="button" class="plan-print" data-print>Print itinerary</button>}
           </div>
-          {key === 'upcoming' && <p><span class="calendar-help">Calendar downloads are date reminders. </span>Check with the organizer for times and availability.</p>}
+          {key === 'upcoming' && <p><span class="calendar-help">Calendar downloads include each confirmed date in the series. </span>Check with the organizer for times and availability.</p>}
           <ul></ul>
         </section>
       ))}
@@ -56,7 +57,7 @@ const sections = [
             <a data-map></a>
           </div>
           <div class="plan-actions">
-            <a data-calendar download>Date reminder</a>
+            <a data-calendar download>Calendar</a>
             <button type="button" data-remove>Remove</button>
           </div>
         </li>
@@ -89,7 +90,7 @@ const sections = [
     const title = row.querySelector<HTMLAnchorElement>('[data-title]')!;
     title.textContent = entry.title;
     title.href = entry.href;
-    if (upcoming) row.querySelector('[data-schedule]')!.textContent = entry.schedule ?? '';
+    row.querySelector('[data-schedule]')!.textContent = entry.unavailable || (upcoming ? entry.schedule ?? '' : '');
     const map = row.querySelector<HTMLAnchorElement>('[data-map]')!;
     if (upcoming && entry.mapHref && entry.address) {
       map.href = entry.mapHref;
@@ -105,11 +106,14 @@ const sections = [
     return row;
   }
 
+  let nextChange = Infinity;
   function render() {
     const groups = groupSavedPlans(entries, store.slugs());
+    nextChange = Math.min(...groups.upcoming.map(entry =>
+      entry.sessions?.find(row => row.endsAt > Date.now())?.endsAt ?? entry.endsAt ?? Infinity));
     root.toggleAttribute('data-has-itinerary', groups.upcoming.length > 0);
     let count = 0;
-    for (const key of ['upcoming', 'reading', 'past'] as const) {
+    for (const key of ['upcoming', 'reading', 'unavailable', 'past'] as const) {
       const section = root.querySelector<HTMLElement>('[data-section="' + key + '"]')!;
       const items = groups[key];
       section.hidden = !items.length;
@@ -146,6 +150,8 @@ const sections = [
     if (event.key === SAVED_PLANS_KEY || event.key === null) { store.sync(); render(); }
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { store.sync(); render(); } });
+  window.addEventListener('pageshow', () => { store.sync(); render(); });
+  window.setInterval(() => { if (Date.now() >= nextChange) render(); }, 60_000);
   render();
 </script>
 

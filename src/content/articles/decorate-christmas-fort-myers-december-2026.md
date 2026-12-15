@@ -1,5 +1,5 @@
 ---
-title: Decorate Christmas cookies during Holiday Nights in Fort Myers
+title: Christmas cookie decorating at Holiday Nights in Fort Myers is sold out
 date: 2026-12-02T15:19:20.450851+00:00
 draft: false
 featured: false
@@ -9,38 +9,38 @@ category: Community
 tags:
   - Fort Myers
   - Events
-excerpt: A December 20 family activity pairs cookie decorating with the lights at Edison and Ford Winter Estates.
+excerpt: Edison and Ford Winter Estates has sold out its December 20 family cookie decorating session.
 author: LeeScoop
 contentKind: event
 sourceType: official
 contentType: brief
-eventDate: 2026-12-20T12:00:00-05:00
-eventTime: Check the official listing for hours.
+eventDate: 2026-12-20T18:00:00-05:00
+eventEndDate: 2026-12-20T21:00:00-05:00
+eventStatus: sold-out
+eventTime: "6:00–9:00 PM"
 city: Fort Myers
 location: Fort Myers
 venue: Edison and Ford Winter Estates
 address: "2350 McGregor Blvd., Fort Myers, FL 33901"
-audience: ""
-cost: Check the official listing for prices.
-sourceUrlScope: collection
-sourceEventTitle: Decorate Christmas Cookies
-sourceEventStart: "2026-12-20"
+audience: Families who already have tickets for December 20.
+cost: "Sold out. Family tickets were $140 for four, including Holiday Nights."
+sourceUrlScope: item
 sourceName: Edison and Ford Winter Estates
-sourceUrl: "https://www.edisonfordwinterestates.org/calendar/"
+sourceUrl: "https://www.edisonfordwinterestates.org/events/decorate-christmas-cookies/"
 coverImage: /covers/holiday-house-christmas-stroll-fort-myers-2026.png
 ---
 ## What is it?
 
-Families can decorate cookies and see the Holiday Nights lights on the same outing. Check the cookie event’s listing for its start time and ticket arrangements rather than assuming regular Holiday Nights admission covers the activity.
+The organizer lists the December 20 cookie decorating session as **sold out**. The event runs from 6 to 9 p.m. A $140 ticket covered four people, a cookie kit and admission to the lights.
 
-[Official event details](https://www.edisonfordwinterestates.org/events/decorate-christmas-cookies/).
+Families can still check the separate [Holiday Nights schedule](/edison-ford-annual-holiday-nights-fort-myers-2026/) for a visit to see the lights.
 
 Archived LeeScoop illustration; not a photograph of this event.
 
 ## Who is it for?
 
-Anyone looking for a local event in Lee County.
+Families who already have tickets for December 20.
 
 ## Official source
 
-Use [Edison and Ford Winter Estates](https://www.edisonfordwinterestates.org/calendar/) for current details, tickets, policies, and schedule changes.
+Use [Edison and Ford Winter Estates](https://www.edisonfordwinterestates.org/events/decorate-christmas-cookies/) for current details, tickets, policies, and schedule changes.

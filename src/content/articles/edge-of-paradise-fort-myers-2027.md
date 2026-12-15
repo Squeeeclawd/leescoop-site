@@ -16,6 +16,7 @@ sourceType: official
 contentType: brief
 eventDate: 2027-01-07T18:00:00-05:00
 eventEndDate: 2027-01-28T17:00:00-05:00
+eventSchedule: select
 eventTime: Opens January 7 at 6 p.m.; closes January 28 at 5 p.m.
 city: Fort Myers
 location: Fort Myers

@@ -4,17 +4,17 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
 import CountyAtlas from '@/components/CountyAtlas.astro';
-import { activeArticles, eventArchiveCutoff, articlePath } from '@/lib/content';
-import { communities, areaId } from '@/lib/areaAtlas';
+import { activeArticles, eventArchiveCutoff, eventSessionData, articlePath } from '@/lib/content';
+import { communities, areaId, areaGroup } from '@/lib/areaAtlas';
 import { makePlannerEntry } from '@/lib/planner';
 import '@/styles/discovery.css';
 import '@/styles/atlas.css';
 
 const events = activeArticles(await getCollection('articles', a => a.data.contentKind === 'event'));
 const areas = communities.map(({name}) => ({
-  name, events: events.filter(a => (a.data.city || a.data.category) === name)
+  name, events: events.filter(a => areaGroup(a.data.city || a.data.category) === name)
 })).sort((a, b) => a.name.localeCompare(b.name));
-const unmapped = events.filter(a => !communities.some(c => c.name === (a.data.city || a.data.category)));
+const unmapped = events.filter(a => !communities.some(c => c.name === areaGroup(a.data.city || a.data.category)));
 const counts = Object.fromEntries(areas.map(area => [area.name, area.events.length]));
 const defaultArea = areas.reduce((best, area) => area.events.length > best.events.length ? area : best).name;
 ---
@@ -46,7 +46,7 @@ const defaultArea = areas.reduce((best, area) => area.events.length > best.event
             {areas.map(({name,events}) => <section id={'area-'+areaId(name)} data-area-panel={name} aria-label={name}>
               <h2>{name}</h2>
               <p class="atlas-count"><strong>{events.length}</strong> <span>{events.length===1?'upcoming event':'upcoming events'}</span></p>
-              <ul>{events.map((article,i) => <li data-map-event data-until={eventArchiveCutoff(article)?.getTime()} hidden={i>=3}>
+              <ul>{events.map((article,i) => <li data-map-event data-until={eventArchiveCutoff(article)?.getTime()} data-sessions={article.data.eventSessions && JSON.stringify(eventSessionData(article))} hidden={i>=3}>
                 <a href={articlePath(article)}>{article.data.title}</a>
                 <span>{makePlannerEntry(article).dateText}</span>
               </li>)}</ul>
@@ -59,7 +59,7 @@ const defaultArea = areas.reduce((best, area) => area.events.length > best.event
       </div>
       {unmapped.length > 0 && <section class="atlas-other" aria-labelledby="atlas-other-title">
         <h2 id="atlas-other-title">More around Lee County</h2>
-        <ul>{unmapped.map(article => <li data-unplaced data-until={eventArchiveCutoff(article)?.getTime()}>
+        <ul>{unmapped.map(article => <li data-unplaced data-until={eventArchiveCutoff(article)?.getTime()} data-sessions={article.data.eventSessions && JSON.stringify(eventSessionData(article))}>
           <a href={articlePath(article)}>{article.data.title}</a><span>{makePlannerEntry(article).dateText}</span>
         </li>)}</ul>
       </section>}
@@ -68,7 +68,8 @@ const defaultArea = areas.reduce((best, area) => area.events.length > best.event
   </div>
 </BaseLayout>
 <script>
-  import { columnShape } from '@/lib/areaAtlas';
+  import { sessionDateText, sessionInWindow } from '@/lib/eventSessions';
+  import { columnShape, areaGroup } from '@/lib/areaAtlas';
   const root = document.querySelector<HTMLElement>('#atlas')!;
   const markers = Array.from(root.querySelectorAll<SVGAElement>('.atlas-marker'));
   const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-area-panel]'));
@@ -108,16 +109,20 @@ const defaultArea = areas.reduce((best, area) => area.events.length > best.event
   function restore() {
     const params = new URLSearchParams(location.search);
     const fromFragment = panels.find(p => '#' + p.id === location.hash)?.dataset.areaPanel;
-    const requested = fromFragment || params.get('area');
+    const requested = areaGroup(fromFragment || params.get('area') || '');
     choose(panels.some(p=>p.dataset.areaPanel===requested) ? requested! : root.dataset.defaultArea!);
     changeView(params.get('view') || 'flat');
   }
   function refresh() {
     const now = Date.now();
+    for (const row of root.querySelectorAll<HTMLElement>('[data-sessions]')) {
+      const session = sessionInWindow(JSON.parse(row.dataset.sessions!), '', '', now);
+      if (session) row.querySelector('span')!.textContent = sessionDateText(session);
+    }
     const other = root.querySelector<HTMLElement>('.atlas-other');
     if (other) {
       const rows = Array.from(other.querySelectorAll<HTMLElement>('[data-unplaced]'));
-      for (const row of rows) row.hidden = !!row.dataset.until && Number(row.dataset.until) < now;
+      for (const row of rows) row.hidden = !!row.dataset.until && Number(row.dataset.until) <= now;
       other.hidden = rows.every(row => row.hidden);
     }
     const counts = new Map<string, number>();
@@ -125,7 +130,7 @@ const defaultArea = areas.reduce((best, area) => area.events.length > best.event
       const name = panel.dataset.areaPanel!;
       let count = 0;
       for (const item of panel.querySelectorAll<HTMLElement>('[data-map-event]')) {
-        const live = !item.dataset.until || Number(item.dataset.until) >= now;
+        const live = !item.dataset.until || Number(item.dataset.until) > now;
         item.hidden = !live || count >= 3;
         if (live) count++;
       }

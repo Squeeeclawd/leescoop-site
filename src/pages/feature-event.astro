@@ -2,59 +2,33 @@
 import SubpageLayout from '@/layouts/SubpageLayout.astro';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
+import { site } from '@/data/site';
 ---
-<SubpageLayout title="Feature your event | LeeScoop" description="Submit a Lee County event for LeeScoop calendar consideration.">
+<SubpageLayout title="Event review | LeeScoop" description="Request a $50 editorial review of a Lee County event or send a free tip or correction.">
   <Header />
   <main class="wrap page-shell feature-event-page">
-    <section class="feature-event-hero panel-glow">
-      <div class="feature-event-copy">
-        <p class="eyebrow">LeeScoop calendar</p>
-        <h1>Feature your event.</h1>
-        <p class="lede">
-          Tell us about your Lee County event. After you submit, you’ll continue to the $50 secure payment step.
-        </p>
-        <div class="feature-price-card" aria-label="Feature fee">
-          <span>$50</span>
-          <strong>flat feature review</strong>
-        </div>
+    <header class="review-head">
+      <p class="overline">For local organizers</p>
+      <h1>Request an <em>event review.</em></h1>
+      <p>The $50 fee covers an editorial review for the LeeScoop calendar. We check the details and local relevance. Publication and placement aren’t guaranteed.</p>
+      <p>Review starts after payment. Timing varies. If your event is coming up soon, contact us before paying. A declined submission won’t appear on the calendar.</p>
+      <a href={'mailto:' + site.contactEmail + '?subject=LeeScoop%20event%20tip%20or%20correction'}>Send a free tip or correction ↗</a>
+    </header>
+    <form id="feature-event-form" class="feature-event-form" data-feature-event-form>
+      <input class="feature-event-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+      <h2>Event details</h2>
+      <label><span>Event name</span><input name="eventName" autocomplete="off" required minlength="3" maxlength="160" /></label>
+      <div class="feature-form-row">
+        <label><span>Event date</span><input name="eventDate" type="date" required /></label>
+        <label><span>Your email</span><input name="organizerEmail" type="email" autocomplete="email" required maxlength="254" /></label>
       </div>
-
-      <aside class="feature-event-action" aria-label="Submission action">
-        <p class="feature-action-kicker">Secure review</p>
-        <h2>Send the details. We’ll shape the feature.</h2>
-        <p>
-          Share the basics, add an image if you have one, or ask LeeScoop to create a clean event cover.
-        </p>
-        <p class="feature-event-note">You’ll continue to the secure $50 payment step after submitting.</p>
-      </aside>
-    </section>
-
-    <section class="feature-event-form-panel panel-glow" aria-labelledby="feature-event-form-title">
-      <div class="feature-form-intro">
-        <p class="eyebrow">Event details</p>
-        <h2 id="feature-event-form-title">Submit your event</h2>
-        <p>Fill in as much as you can. Only the event name is required here. If you leave contact details blank, Stripe will still collect payment info during checkout.</p>
-      </div>
-
-      <form id="feature-event-form" class="feature-event-form" data-feature-event-form>
-        <input class="feature-event-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-
-        <label>
-          <span>Event name *</span>
-          <input name="eventName" autocomplete="off" required maxlength="160" />
-        </label>
-
-        <div class="feature-form-row">
-          <label>
-            <span>Date</span>
-            <input name="eventDate" type="date" />
-          </label>
-          <label>
-            <span>Time</span>
-            <input name="eventTime" placeholder="7:00 PM, all day, varies…" maxlength="120" />
-          </label>
-        </div>
-
+      <label><span>Public event link</span><input name="eventUrl" type="url" inputmode="url" placeholder="https://…" required maxlength="500" /></label>
+      <details>
+        <summary>Optional details and artwork</summary>
+        <div class="extras">
+          <label><span>Organizer name</span><input name="organizerName" maxlength="140" /></label>
+          <label><span>Event time</span><input name="eventTime" maxlength="120" /></label>
+          <label><span>Ticket or RSVP link</span><input name="ticketUrl" type="url" placeholder="https://…" maxlength="500" /></label>
         <div class="feature-form-row">
           <label>
             <span>Venue / location</span>
@@ -70,17 +44,6 @@ import Footer from '@/components/Footer.astro';
           <span>Address</span>
           <input name="address" maxlength="220" />
         </label>
-
-        <div class="feature-form-row">
-          <label>
-            <span>Official event link</span>
-            <input name="eventUrl" inputmode="url" placeholder="Website, Facebook event, flyer link, or leave blank" maxlength="500" />
-          </label>
-          <label>
-            <span>Ticket / RSVP link</span>
-            <input name="ticketUrl" inputmode="url" placeholder="Ticket link, RSVP note, or leave blank" maxlength="500" />
-          </label>
-        </div>
 
         <label>
           <span>Short event description</span>
@@ -125,17 +88,6 @@ import Footer from '@/components/Footer.astro';
 
         <div class="feature-form-row">
           <label>
-            <span>Organizer name</span>
-            <input name="organizerName" maxlength="140" />
-          </label>
-          <label>
-            <span>Your email</span>
-            <input name="organizerEmail" type="email" autocomplete="email" maxlength="254" placeholder="Optional, but helpful for follow-up" />
-          </label>
-        </div>
-
-        <div class="feature-form-row">
-          <label>
             <span>Organizer phone</span>
             <input name="organizerPhone" type="tel" autocomplete="tel" maxlength="80" />
           </label>
@@ -150,36 +102,33 @@ import Footer from '@/components/Footer.astro';
           <textarea name="notes" maxlength="1200" rows="4" placeholder="Photos, sponsors, parking notes, age restrictions, etc."></textarea>
         </label>
 
-        <div class="feature-form-submit-row">
-          <button class="button primary feature-submit-button" type="submit">Submit event and continue to payment</button>
-          <p class="feature-event-note">Your email is private. If left blank, payment/contact details can be handled through Stripe.</p>
         </div>
-
-        <p class="feature-form-status" data-feature-event-status role="status" aria-live="polite"></p>
-      </form>
-    </section>
-
-    <section class="feature-event-grid homepage-section">
-      <article class="panel-glow">
-        <p class="eyebrow">What happens next</p>
-        <ol class="feature-steps">
-          <li><span>1</span><p>Submit the private event form.</p></li>
-          <li><span>2</span><p>You’ll be sent to Stripe to pay the $50 feature review fee.</p></li>
-          <li><span>3</span><p>Paid submissions enter the LeeScoop calendar/article review queue.</p></li>
-        </ol>
-      </article>
-
-      <article class="panel-glow">
-        <p class="eyebrow">What to include</p>
-        <ul class="signal-list compact feature-checklist">
-          <li><strong>Basics</strong><span>Event name, date, time, city, venue, and address.</span></li>
-          <li><strong>Link</strong><span>Ticket page, RSVP page, Facebook event, or official source.</span></li>
-          <li><strong>Blurb</strong><span>Two or three friendly sentences about what people can expect.</span></li>
-          <li><strong>Contact</strong><span>A real organizer contact in case something needs confirmation.</span></li>
-        </ul>
-      </article>
-    </section>
+      </details>
+      <div class="feature-form-submit-row">
+        <button class="button primary feature-submit-button" type="submit">Continue to $50 checkout</button>
+        <p>Stripe handles payment. Your contact details stay private.</p>
+      </div>
+      <p class="feature-form-status" data-feature-event-status role="status" aria-live="polite"></p>
+    </form>
   </main>
   <Footer />
   <script is:inline type="module" src="/scripts/feature-event.js"></script>
 </SubpageLayout>
+<style>
+  .feature-event-page { max-width:760px; color:#123b40; line-height:1.55; margin-inline:auto }
+  .review-head { padding-bottom:1.25rem; border-bottom:3px double #123b40 }
+  .review-head .overline { font-size:.72rem; text-transform:uppercase; letter-spacing:.1em; font-weight:750; color:#225e55 }
+  .review-head h1,.feature-event-form h2 { font:normal clamp(2.3rem,5vw,3.7rem)/1.03 Georgia,serif; letter-spacing:-.045em; margin:.5rem 0 1rem; color:#123b40 }
+  .feature-event-form h2 { font-size:1.8rem }
+  .review-head em { color:#a63c1c }
+  .review-head a,summary { color:#07505b; font-weight:700; text-decoration:underline; text-underline-offset:.22em; cursor:pointer; padding-block:.5rem }
+  .feature-event-form,.extras { display:grid; gap:1.1rem; margin-top:1rem }
+  .feature-event-form label, .feature-event-form label span, .feature-event-form :is(p,legend,small,summary,strong,.feature-image-help,.feature-image-status) { color:#123b40 }
+  .feature-event-form :is(input:not([type=radio]),textarea) { background:white; border:1px solid #6c8782; color:#123b40; min-width:0; max-width:100%; font:inherit; padding:.7rem }
+  .feature-event-form input::placeholder,.feature-event-form textarea::placeholder { color:#496264 }
+  .feature-event-form :is(fieldset,.feature-choice-card) { background:#f2f1e6; border:1px solid #9fb6ad; min-width:0 }
+  .feature-event-form .feature-submit-button { background:#123b40; color:white; min-height:48px; box-shadow:none }
+  .feature-event-form :is(.feature-form-submit-row p,.feature-form-status) { margin:0; font-size:.9rem }
+  .feature-event-form .feature-form-status[data-tone="error"] { color:#92260b }
+  .feature-event-form :is(label,details,.extras,.feature-form-row) { min-width:0 }
+</style>

@@ -1,67 +1,6 @@
+import { ensureEventSubmissionSchema } from '../../_lib/submissions.js';
 import { requireModerator } from '../../_lib/auth.js';
 import { json, requireDb } from '../../_lib/http.js';
-
-const IMAGE_COLUMNS = [
-  ['image_preference', 'TEXT'],
-  ['image_url', 'TEXT'],
-  ['image_upload_name', 'TEXT'],
-  ['image_upload_mime', 'TEXT'],
-  ['image_upload_size', 'INTEGER'],
-  ['image_upload_width', 'INTEGER'],
-  ['image_upload_height', 'INTEGER'],
-  ['image_upload_data_url', 'TEXT'],
-  ['image_notes', 'TEXT']
-];
-
-async function addMissingColumns(db, columns) {
-  for (const [name, type] of columns) {
-    try {
-      await db.prepare(`ALTER TABLE event_submissions ADD COLUMN ${name} ${type}`).run();
-    } catch (error) {
-      if (!String(error?.message || error).toLowerCase().includes('duplicate column')) throw error;
-    }
-  }
-}
-
-async function ensureEventSubmissionSchema(db) {
-  await db.prepare(`CREATE TABLE IF NOT EXISTS event_submissions (
-    id TEXT PRIMARY KEY,
-    event_name TEXT NOT NULL,
-    event_date TEXT,
-    event_time TEXT,
-    venue TEXT,
-    address TEXT,
-    city TEXT,
-    event_url TEXT,
-    ticket_url TEXT,
-    description TEXT,
-    organizer_name TEXT,
-    organizer_email TEXT,
-    organizer_phone TEXT,
-    expected_attendance TEXT,
-    image_preference TEXT,
-    image_url TEXT,
-    image_upload_name TEXT,
-    image_upload_mime TEXT,
-    image_upload_size INTEGER,
-    image_upload_width INTEGER,
-    image_upload_height INTEGER,
-    image_upload_data_url TEXT,
-    image_notes TEXT,
-    notes TEXT,
-    status TEXT NOT NULL DEFAULT 'pending_payment',
-    payment_status TEXT NOT NULL DEFAULT 'unpaid',
-    stripe_reference TEXT,
-    stripe_checkout_session_id TEXT,
-    stripe_payment_intent_id TEXT,
-    paid_at TEXT,
-    ip_hash TEXT,
-    user_agent_hash TEXT,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-  )`).run();
-  await addMissingColumns(db, IMAGE_COLUMNS);
-}
 
 function publicSubmission(row) {
   return {
@@ -120,9 +59,25 @@ export async function onRequestGet({ request, env }) {
   }
 
   const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
-  const { results } = await db.prepare(`SELECT * FROM event_submissions ${where} ORDER BY created_at DESC LIMIT ?`)
+  const { results } = await db.prepare(`SELECT * FROM event_submissions ${where} ORDER BY CASE WHEN payment_status = 'paid' AND status = 'paid_pending_review' THEN 0
+    WHEN payment_status = 'paid' AND status = 'queued_for_article' THEN 1 ELSE 2 END, created_at DESC LIMIT ?`)
     .bind(...bindings, limit)
     .all();
 
   return json({ ok: true, submissions: (results || []).map(publicSubmission) });
+}
+
+export async function onRequestPost({request, env}) {
+  const auth = await requireModerator(env, request);
+  if (auth.response) return auth.response;
+  if (request.headers.get('origin') !== new URL(request.url).origin || !request.headers.get('content-type')?.startsWith('application/json'))
+    return json({ok:false, error:'Submit from the admin queue.'},403);
+  const {id, status} = await request.json().catch(()=>({})) || {};
+  const previous = {queued_for_article:'paid_pending_review', published:'queued_for_article', rejected:'paid_pending_review'};
+  if (typeof id !== 'string' || !Object.hasOwn(previous,status)) return json({ok:false,error:'Invalid review decision.'},400);
+  const db = requireDb(env);
+  await ensureEventSubmissionSchema(db);
+  const result = await db.prepare("UPDATE event_submissions SET status=?,updated_at=? WHERE id=? AND payment_status='paid' AND status=?")
+    .bind(status,new Date().toISOString(),id,previous[status]).run();
+  return result.meta.changes ? json({ok:true}) : json({ok:false,error:'The review has changed. Refresh the queue.'},409);
 }

@@ -4,13 +4,17 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
 import { communities } from '@/lib/areaAtlas';
+import { eventMonths } from '@/lib/eventSessions';
+import { leeCountyDateKey, siteNow } from '@/lib/content';
 import { buildVenueMap } from '@/lib/venueMap';
 import '@/styles/discovery.css';
 import '@/styles/venueMap.css';
 
 const { events, venues } = await buildVenueMap(await getCollection('articles'));
 const towns = [...new Set([...communities.map(c => c.name), ...events.map(e => e.town).filter(Boolean)])].sort();
-const months = [...new Set(events.map(e => e.start.slice(0, 7)).filter(Boolean))].sort();
+const now = siteNow();
+const today = leeCountyDateKey(now);
+const months = [...new Set(events.flatMap(e => eventMonths(e.sessions, now.getTime())))].filter(month => month >= today.slice(0,7)).sort();
 const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 ---
 <BaseLayout title="Lee County event map | LeeScoop" description="Find upcoming Lee County events on a street map, browse their venues and get directions by address.">
@@ -20,7 +24,10 @@ const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'num
     <main class="venue-map wrap" data-venues={JSON.stringify(venues)}>
       <header class="venue-heading">
         <h1>The <em>event map.</em></h1>
-        <a href="/map/communities/">Community overview <span aria-hidden="true">→</span></a>
+        <nav aria-label="More ways to browse">
+          <a href="/recurring/">Recurring markets and art walks <span aria-hidden="true">→</span></a>
+          <a href="/map/communities/">Community overview <span aria-hidden="true">→</span></a>
+        </nav>
       </header>
       <form class="venue-filters" hidden>
         <label>Town
@@ -28,10 +35,13 @@ const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'num
             {towns.map(town => <option value={town}>{town}</option>)}
           </select>
         </label>
-        <label>Starts in
+        <label>Month
           <select name="month"><option value="">Any month</option>
             {months.map(month => <option value={month}>{monthFormat.format(new Date(month + '-01T12:00Z'))}</option>)}
           </select>
+        </label>
+        <label>Day
+          <input type="date" name="day" min={today} />
         </label>
         <label class="venue-check"><input type="checkbox" name="free" /> Free admission only</label>
         <button class="venue-reset" type="reset">Reset filters</button>
@@ -54,7 +64,7 @@ const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'num
           </div>
           <ul class="venue-cards">
             {events.map(event =>
-              <li data-event={event.slug} data-town={event.town} data-month={event.start.slice(0,7)}
+              <li data-event={event.slug} data-town={event.town} data-sessions={JSON.stringify(event.sessions)}
                   data-free={String(event.free)} data-venue={event.venueId} data-until={event.until}>
                 <p class="venue-when">{event.dateText}{event.time && ' · ' + event.time}</p>
                 <h3><a href={event.href}>{event.title}</a></h3>

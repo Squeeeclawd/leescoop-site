@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only publishing evidence summary. No workflow imports or scheduler inference."""
+"""Read-only publishing evidence summary. No scheduler inference."""
 import argparse
 from datetime import datetime, time, timedelta
 import hashlib
@@ -65,6 +65,34 @@ def receipt_summary(receipt, checkpoint, ledger, now):
     return {'run': run, 'commit': commit, 'checkedAt': checked.isoformat(), 'contentCount': len(articles), 'contentDates': sorted({item['date'] for item in selected}), 'verification': 'legacy_ledger_hash_matched_checkpoint_unbound' if legacy else 'complete_checkpoint_and_ledger_bound', 'deploymentVerification': deployment_verification, 'timedUnattendedPublication': 'unproven'}
 
 
+def archived_receipt(state, receipt, checkpoint, ledger, now, config):
+    """Shared by health and status. Historical formats never authorize a new push."""
+    from publishing_workflow import keys, validate_receipt, load_json, RUN_RE
+    run = receipt["run"]
+    require(RUN_RE.fullmatch(run), "invalid run")
+    summary = receipt_summary(receipt, checkpoint, ledger, now)
+    journal = state / "finalizations" / f"{run}.json"
+    if not journal.exists() and "day" not in checkpoint and "checkpointHash" not in receipt and "keyVersion" not in checkpoint:
+        return {**summary, "journal": "legacy_pre_journal"}
+    proof = load_json(journal)
+    require(proof["run"] == run and proof["status"] in ("pushed", "published")
+            and proof["receiptHash"] == digest(receipt) and proof["checkpointHash"] == digest(checkpoint)
+            and proof["inputHash"] == checkpoint["inputHash"], "finalization journal inconsistent")
+    validate_receipt(receipt, checkpoint, proof, run, config, fresh=False)
+    version = checkpoint.get("keyVersion", 1)
+    require(version in (1, 2), "unrecognized duplicate key version")
+    for item in checkpoint["selected"]:
+        record = ledger[digest(item)]
+        require(record["kind"] == item["kind"] and (not checkpoint.get("day") or record["day"] == checkpoint["day"]),
+                "ledger day or kind differs from checkpoint")
+        expected = keys(item)
+        if version == 1 and record["keys"] != expected:
+            # The original Unicode normalizer dropped curly apostrophes before tokenization.
+            expected[1] = keys({**item, "title": item["title"].replace("’", "").replace("‘", "")})[1]
+        require(record["keys"] == expected, "ledger duplicate keys differ from checkpoint")
+    return {**summary, "journal": "matched", "keyVersion": version}
+
+
 def discovery_shape(value, state, config):
     """Recognize the observed nested producer format only with a bound source journal."""
     if value is None or value.get('schema') == 'leescoop.discovery.report.v1':
@@ -101,6 +129,7 @@ def health(state, now, config=None):
         config = json.loads((Path(__file__).resolve().parents[1] / 'docs/workflow/sources.json').read_text())
     now = now.astimezone(NY)
     issues = []
+    archive = []
     def load(path):
         try:
             value = json.loads(path.read_text())
@@ -113,12 +142,31 @@ def health(state, now, config=None):
         return [(p, load(p)) for p in sorted((state / folder).glob('*.json'))]
     def latest(folder, schema, fields, due, strong=False):
         found = []
+        deadline = datetime.combine(now.date(), time(*due), NY)
+        required = now.date() if now >= deadline else now.date() - timedelta(days=1)
         for path, value in documents(folder):
+            if value is None:
+                continue
+            run = value.get('run')
+            run_id = run.get("runId") if isinstance(run, dict) else run
+            raw_stamp = next((value[k] for k in fields if k in value), None)
+            if not raw_stamp and isinstance(run, dict):
+                raw_stamp = run.get('completedAt')
+            try:
+                historical = timestamp(raw_stamp).astimezone(NY).date() < required
+            except (ValueError, TypeError):
+                historical = bool(re.match(r'^\d{4}-\d{2}-\d{2}', path.stem) and path.stem[:10] < required.isoformat())
+            bucket = archive if historical else issues
+            selected_config = config
+            if historical and isinstance(run_id, str) and re.fullmatch(r'[a-zA-Z0-9_-]{1,80}', run_id):
+                recorded = state / 'config' / f'{run_id}.json'
+                if recorded.is_file():
+                    selected_config = load(recorded) or config
             if not strong:
                 try:
-                    value = discovery_shape(value, state, config)
+                    value = discovery_shape(value, state, selected_config)
                 except (ValueError, KeyError, TypeError, OSError) as exc:
-                    issues.append(f'invalid_report:{path.name}:{exc}')
+                    bucket.append(f'invalid_report:{path.name}:{exc}')
                     continue
             if value is None or value.get('schema') != schema:
                 if not strong and path.name == now.date().isoformat() + '-discovery-report.json':
@@ -129,15 +177,13 @@ def health(state, now, config=None):
                 require(stamp <= now, 'future report')
                 require(value['runDate'] == stamp.astimezone(NY).date().isoformat(), 'runDate mismatch')
                 tier = 'review' if strong else 'routine'
-                route_entry = config['routes'][tier]
+                route_entry = selected_config['routes'][tier]
                 require(value.get('model', value.get('reviewModel')) == route_entry['model'], 'report model differs from configured actual route')
                 if route_entry.get('api'):
                     require(value.get('api') == route_entry['api'], 'report API differs from configured actual route')
                 found.append((stamp, str(path.relative_to(state)), value))
             except (ValueError, KeyError, StopIteration, TypeError) as exc:
-                issues.append(f'invalid_report:{path.name}:{exc}')
-        deadline = datetime.combine(now.date(), time(*due), NY)
-        required = now.date() if now >= deadline else now.date() - timedelta(days=1)
+                bucket.append(f'invalid_report:{path.name}:{exc}')
         result = {'dueTime': deadline.isoformat(), 'requiredDate': required.isoformat(), 'latest': None, 'status': 'missing'}
         if found:
             stamp, path, value = max(found, key=lambda x: (x[0], x[1]))
@@ -164,7 +210,7 @@ def health(state, now, config=None):
             require(receipt is not None, 'unreadable receipt')
             require(receipt['run'] == path.stem, 'receipt filename mismatch')
             checkpoint = load(state / 'checkpoints' / path.name)
-            valid.append(receipt_summary(receipt, checkpoint, ledger, now))
+            valid.append(archived_receipt(state, receipt, checkpoint, ledger, now, config))
         except (ValueError, KeyError, TypeError, AttributeError) as exc:
             issues.append(f'invalid_receipt:{path.name}:{exc}')
     finalized = {r['run'] for r in valid}
@@ -187,7 +233,12 @@ def health(state, now, config=None):
             if not isinstance(record, dict) or (record.get('published') is True and record.get('run') not in finalized):
                 issues.append('unmatched_published_ledger_record')
     valid.sort(key=lambda r: (timestamp(r['checkedAt']), r['run']))
-    return {'schema': 'leescoop.publishing.health.v1', 'checkedAt': now.isoformat(), 'status': 'action_required' if issues else 'no_actionable_file_findings', 'schedulerState': 'not_inspected', 'timedUnattendedPublication': 'unproven', 'discovery': discovery, 'strongReview': review, 'readOnlyReviewHold': hold, 'activeLease': active, 'pendingReleases': pending, 'finalizedContentCount': sum(r['contentCount'] for r in valid), 'finalizedContentDates': sorted({d for r in valid for d in r['contentDates']}), 'latestPublishedReceipt': valid[-1] if valid else None, 'validNoOpRuns': sorted(noops), 'issues': sorted(set(issues))}
+    direct = []
+    for summary in valid:
+        checkpoint = load(state / "checkpoints" / (summary["run"] + ".json"))
+        if checkpoint and all(checkpoint.get("routes", {}).get(tier, {}).get("api") == "codex-desktop" for tier in ("routine", "review")):
+            direct.append(summary["run"])
+    return {'schema': 'leescoop.publishing.health.v1', 'checkedAt': now.isoformat(), 'status': 'action_required' if issues else 'no_actionable_file_findings', 'schedulerState': 'not_inspected', 'timedUnattendedPublication': 'unproven', 'discovery': discovery, 'strongReview': review, 'readOnlyReviewHold': hold, 'activeLease': active, 'pendingReleases': pending, 'finalizedContentCount': sum(r['contentCount'] for r in valid), 'finalizedContentDates': sorted({d for r in valid for d in r['contentDates']}), 'latestPublishedReceipt': valid[-1] if valid else None, 'directCodexRuns': direct, 'historicalFindings': sorted(archive), 'validNoOpRuns': sorted(noops), 'issues': sorted(set(issues))}
 
 
 def main():

@@ -2,16 +2,15 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
-import schedules from '@/data/recurringEvents.json';
-import { leeCountyDateKey } from '@/lib/content';
+import { siteNow, slugifyLabel } from '@/lib/content';
+import { recurringGuide, recurringOccurrences } from '@/lib/recurring';
+import { sessionDateText } from '@/lib/eventSessions';
 import { eventMapUrl } from '@/lib/eventMap';
 import '@/styles/discovery.css';
 
-const today = leeCountyDateKey();
-// Compare only the precision confirmed by the organizer (month or exact day).
-const series = schedules.filter(({ confirmedThrough }) =>
-  !confirmedThrough || today.slice(0, confirmedThrough.length) <= confirmedThrough
-);
+const now = siteNow();
+const series = recurringGuide(now);
+const upcoming = recurringOccurrences(now, 28);
 const groupId = (kind: string) => kind.toLowerCase().replaceAll(' ', '-');
 const kinds = [...new Set(series.map(event => event.kind))];
 const formatChecked = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
@@ -37,10 +36,15 @@ const formatChecked = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'n
           <ul class="series-list">
             {series.filter(event => event.kind === kind).map(event => {
               const mapUrl = eventMapUrl(event.address, event.town);
+              const sessions = upcoming.filter(row => row.name === event.name).map(row => row.session);
+              const next = sessions[0];
               return (
-                <li>
+                <li id={slugifyLabel(event.name)} data-through={event.confirmedThrough} data-dates={JSON.stringify(sessions)}>
+                  <a data-weekend-return hidden href="/community-highlights/">← Back to weekend picks</a>
                   <p class="town">{event.town}</p>
                   <h3>{event.name}</h3>
+                  <p class="next-date" hidden={!next}>{next && 'Next up · ' + sessionDateText(next)}</p>
+                  {event.cost && <p>{event.cost}</p>}
                   <p class="schedule">{event.schedule}</p>
                   {event.season && <p>{event.season}</p>}
                   {event.exceptions && <p class="exception">{event.exceptions}</p>}
@@ -64,7 +68,50 @@ const formatChecked = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'n
   </div>
 </BaseLayout>
 
+<script>
+  import { sessionDateText, sessionInWindow } from '@/lib/eventSessions';
+  import { leeCountyDateKey } from '@/lib/content';
+
+  try {
+    const raw = sessionStorage.getItem('leescoop-return');
+    if (raw) {
+      const destination = new URL(raw, location.origin);
+      const card = document.getElementById(location.hash.slice(1));
+      const back = card?.querySelector<HTMLAnchorElement>('[data-weekend-return]');
+      if (card && back && destination.origin === location.origin && destination.pathname === '/community-highlights/'
+          && destination.hash.startsWith('#listing-guide-' + card.id + '-')) {
+        back.href = destination.href;
+        back.hidden = false;
+      }
+    }
+  } catch { /* The guide still works without browser storage. */ }
+  const cards = Array.from(document.querySelectorAll<HTMLElement>('.series-list [data-dates]'));
+  function refresh() {
+    const today = leeCountyDateKey(new Date());
+    for (const card of cards) {
+      const through = card.dataset.through || '';
+      const sessions = JSON.parse(card.dataset.dates!);
+      const next = sessionInWindow(sessions, '', '');
+      const label = card.querySelector<HTMLElement>('.next-date')!;
+      card.hidden = !!through && today.slice(0, through.length) > through;
+      label.hidden = !next;
+      if (next) label.textContent = 'Next up · ' + sessionDateText(next);
+    }
+    for (const section of document.querySelectorAll<HTMLElement>('.guide .category')) {
+      section.hidden = !section.querySelector('li:not([hidden])');
+      const link = document.querySelector<HTMLElement>('.categories a[href="#' + section.getAttribute('aria-labelledby') + '"]');
+      if (link) link.hidden = section.hidden;
+    }
+  }
+  refresh();
+  window.addEventListener('pageshow', refresh);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  window.setInterval(refresh, 60_000);
+</script>
 <style>
+  .guide [hidden] { display: none !important; }
+  .guide .next-date { color: #174c42; font-weight: 700; }
+  .series-list li:target { outline: 3px solid #286655; outline-offset: 3px; scroll-margin-block: 2rem; }
   .guide { padding-bottom: clamp(3rem, 7vw, 6rem); }
   .intro { max-width: 48ch; margin: 1rem 0 0; color: var(--muted); }
   .guide a { color: #225e54; text-decoration: underline; text-underline-offset: .2em; }

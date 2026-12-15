@@ -9,8 +9,14 @@
     "exceptions": "",
     "kind": "Farmers markets",
     "organizerUrl": "https://www.buylocallee.com/",
-    "verifiedOn": "2026-12-08",
-    "confirmedThrough": "2027-04"
+    "verifiedOn": "2026-12-15",
+    "confirmedThrough": "2027-04",
+    "weekly": {
+      "weekday": 5,
+      "start": "09:00",
+      "end": "13:00",
+      "from": "2026-11-20"
+    }
   },
   {
     "name": "Bonita Springs Farmers Market",
@@ -22,8 +28,14 @@
     "exceptions": "",
     "kind": "Farmers markets",
     "organizerUrl": "https://www.buylocallee.com/",
-    "verifiedOn": "2026-12-08",
-    "confirmedThrough": "2027-05"
+    "verifiedOn": "2026-12-15",
+    "confirmedThrough": "2027-05",
+    "weekly": {
+      "weekday": 6,
+      "start": "08:00",
+      "end": "12:00",
+      "from": "2026-10"
+    }
   },
   {
     "name": "Cape Coral Farmers Market",
@@ -35,8 +47,13 @@
     "exceptions": "",
     "kind": "Farmers markets",
     "organizerUrl": "https://capecoralfarmersmarket.com/",
-    "verifiedOn": "2026-12-08",
-    "confirmedThrough": ""
+    "verifiedOn": "2026-12-15",
+    "confirmedThrough": "",
+    "weekly": {
+      "weekday": 6,
+      "start": "08:00",
+      "end": "13:00"
+    }
   },
   {
     "name": "Captiva Island Farmers Market",
@@ -48,8 +65,14 @@
     "exceptions": "",
     "kind": "Farmers markets",
     "organizerUrl": "https://www.buylocallee.com/",
-    "verifiedOn": "2026-12-08",
-    "confirmedThrough": "2027-04"
+    "verifiedOn": "2026-12-15",
+    "confirmedThrough": "2027-04",
+    "weekly": {
+      "weekday": 2,
+      "start": "09:00",
+      "end": "13:00",
+      "from": "2026-11"
+    }
   },
   {
     "name": "Coconut Point Farmers Market",
@@ -61,8 +84,17 @@
     "exceptions": "Closed Thanksgiving.",
     "kind": "Farmers markets",
     "organizerUrl": "https://www.buylocallee.com/",
-    "verifiedOn": "2026-12-08",
-    "confirmedThrough": "2027-04"
+    "verifiedOn": "2026-12-15",
+    "confirmedThrough": "2027-04",
+    "weekly": {
+      "weekday": 4,
+      "start": "09:00",
+      "end": "13:00",
+      "from": "2026-10",
+      "skip": [
+        "2026-11-26"
+      ]
+    }
   },
   {
     "name": "Fort Myers Farmers Market",
@@ -74,8 +106,13 @@
     "exceptions": "",
     "kind": "Farmers markets",
     "organizerUrl": "https://www.buylocallee.com/",
-    "verifiedOn": "2026-12-08",
-    "confirmedThrough": ""
+    "verifiedOn": "2026-12-15",
+    "confirmedThrough": "",
+    "weekly": {
+      "weekday": 6,
+      "start": "09:00",
+      "end": "13:00"
+    }
   },
   {
     "name": "Gateway Farmers Market",
@@ -87,8 +124,17 @@
     "exceptions": "Closed on Christmas.",
     "kind": "Farmers markets",
     "organizerUrl": "https://www.buylocallee.com/",
-    "verifiedOn": "2026-12-08",
-    "confirmedThrough": "2027-03"
+    "verifiedOn": "2026-12-15",
+    "confirmedThrough": "2027-03",
+    "weekly": {
+      "weekday": 5,
+      "start": "09:00",
+      "end": "13:00",
+      "from": "2026-12",
+      "skip": [
+        "2026-12-25"
+      ]
+    }
   },
   {
     "name": "Lakes Park Farmers Market",
@@ -100,8 +146,14 @@
     "exceptions": "",
     "kind": "Farmers markets",
     "organizerUrl": "https://www.buylocallee.com/",
-    "verifiedOn": "2026-12-08",
-    "confirmedThrough": "2027-05"
+    "verifiedOn": "2026-12-15",
+    "confirmedThrough": "2027-05",
+    "weekly": {
+      "weekday": 3,
+      "start": "09:00",
+      "end": "13:00",
+      "from": "2026-10"
+    }
   },
   {
     "name": "Sanibel Island Farmers Market",
@@ -113,8 +165,14 @@
     "exceptions": "Open Easter Sunday.",
     "kind": "Farmers markets",
     "organizerUrl": "https://www.buylocallee.com/",
-    "verifiedOn": "2026-12-08",
-    "confirmedThrough": "2027-05"
+    "verifiedOn": "2026-12-15",
+    "confirmedThrough": "2027-05",
+    "weekly": {
+      "weekday": 0,
+      "start": "09:00",
+      "end": "13:00",
+      "from": "2026-10"
+    }
   },
   {
     "name": "Downtown Fort Myers Art Walk",
@@ -127,7 +185,27 @@
     "kind": "Art walks",
     "organizerUrl": "https://www.myriverdistrict.com/art-walk-applicaton/",
     "verifiedOn": "2026-12-08",
-    "confirmedThrough": "2027-07-02"
+    "confirmedThrough": "2027-07-02",
+    "dates": [
+      {
+        "date": "2027-02-05"
+      },
+      {
+        "date": "2027-03-05"
+      },
+      {
+        "date": "2027-04-02"
+      },
+      {
+        "date": "2027-05-07"
+      },
+      {
+        "date": "2027-06-04"
+      },
+      {
+        "date": "2027-07-02"
+      }
+    ]
   },
   {
     "name": "Alliance Morning Market",
@@ -135,11 +213,19 @@
     "venue": "Alliance for the Arts",
     "address": "10091 McGregor Boulevard, Fort Myers, FL 33919",
     "schedule": "Third Saturday of the month, 9 a.m.–1 p.m.",
-    "season": "",
+    "season": "The current series ends December 19, 2026.",
     "exceptions": "",
     "kind": "Artisan markets",
-    "organizerUrl": "https://www.artinlee.org/experience/morningmarket/",
-    "verifiedOn": "2026-12-08",
-    "confirmedThrough": ""
+    "organizerUrl": "https://www.artinlee.org/event/alliance-morning-market-2/2026-12-19/",
+    "verifiedOn": "2026-12-15",
+    "confirmedThrough": "2026-12-19",
+    "dates": [
+      {
+        "date": "2026-12-19",
+        "start": "09:00",
+        "end": "13:00"
+      }
+    ],
+    "cost": "Free admission"
   }
 ]

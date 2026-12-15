@@ -1,5 +1,5 @@
 import venueData from '../data/mapVenues.json' with {type: 'json'};
-import { activeArticles, leeCountyDateKey, siteNow, type Article } from './content.ts';
+import { activeArticles, eventSessionData, eventScheduleLabel, isFreeEvent, siteNow, type Article } from './content.ts';
 import { makePlannerEntry } from './planner.ts';
 import { addressKey, lookupCountyPoints, normalized, parseStreetAddress, type StreetAddress } from './countyAddresses.ts';
 
@@ -12,7 +12,6 @@ interface VenuePin {
 }
 const directionsTo = (address: string) => 'https://www.google.com/maps/dir/?' +
   new URLSearchParams({api:'1', destination: address}).toString();
-const singleAdmission = /^free(?: (?:general admission|admission|entry|to attend|performance))?[.!]?(?:\s*;.*)?$/i;
 
 const registered = Object.entries(venueData as Record<string, RegisteredVenue>).map(([id, data]) => {
   const addresses = [data.address, ...(data.addressAliases || [])].map(a => parseStreetAddress(a, data.town));
@@ -58,7 +57,9 @@ function locationsFor(article: Article): {article: Article; stop?: MapStop}[] {
       address:stop.address, cost:stop.cost ?? data.cost, eventTime:stop.time ?? data.eventTime,
       // Noon UTC selects the stated Lee County day without parsing it as local midnight.
       eventDate:stop.date ? new Date(stop.date + 'T12:00:00Z') : data.eventDate,
-      eventEndDate:stop.date ? undefined : data.eventEndDate}}
+      eventEndDate:stop.date ? undefined : data.eventEndDate,
+      eventSessions:stop.date ? undefined : data.eventSessions,
+      eventSchedule:stop.date ? undefined : data.eventSchedule}}
   }));
 }
 
@@ -70,6 +71,7 @@ export async function buildVenueMap(articles: Article[], now = siteNow(), lookup
   const events = locations.map(({article, stop}, index) => {
     const data = article.data;
     const summary = makePlannerEntry(article, now);
+    const sessions = eventSessionData(article).filter(session => session.endsAt > now.getTime());
     const venue = data.venue?.trim() || '';
     const town = data.city?.trim() || 'Lee County';
     const location = locationText(data);
@@ -84,10 +86,9 @@ export async function buildVenueMap(articles: Article[], now = siteNow(), lookup
     const displayAddress = pin?.address || address?.display || '';
     return {
       stopLabel: stop?.label, stopSource: stop?.sourceUrl, online, slug:article.slug, href:summary.href, title:data.title, town, venue:venue || town,
-      start:data.eventDate ? leeCountyDateKey(data.eventDate) : '',
-      end:data.eventEndDate ? leeCountyDateKey(data.eventEndDate) : '',
-      until:summary.endsAt, dateText:summary.dateText, time:data.eventTime || '',
-      free:singleAdmission.test(data.cost?.trim() || ''), cost:data.cost || '',
+      start:sessions[0]?.startKey || '', end:sessions.at(-1)?.endKey || '', sessions,
+      until:summary.endsAt, dateText:summary.dateText, time:eventScheduleLabel(article, now),
+      free:isFreeEvent(article), cost:data.cost || '',
       venueId:pin?.id ?? null, address:displayAddress,
       directions:displayAddress ? directionsTo(displayAddress) : null
     };
@@ -107,8 +108,8 @@ export async function buildVenueMap(articles: Article[], now = siteNow(), lookup
     }
     event.venueId = id;
   }
-  events.sort((a,b) => (a.start || '9999').localeCompare(b.start || '9999') || a.title.localeCompare(b.title));
-  const upcoming = events.filter(event => event.until === null || event.until >= now.getTime());
+  events.sort((a,b) => (a.sessions[0]?.startsAt ?? Infinity) - (b.sessions[0]?.startsAt ?? Infinity) || a.title.localeCompare(b.title));
+  const upcoming = events.filter(event => event.until === null || event.until > now.getTime());
   const used = new Set(upcoming.map(event => event.venueId));
   return {events:upcoming, venues:[...pins.values()].filter(pin => used.has(pin.id))};
 }

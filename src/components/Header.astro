@@ -1,35 +1,26 @@
 ---
-interface Props {
-  enableSearchShortcut?: boolean;
-  searchTargetId?: string;
-}
-
-const {
-  enableSearchShortcut = false,
-  searchTargetId = 'home-filter-input'
-} = Astro.props;
+import ResponsiveCover from '@/components/ResponsiveCover.astro';
+const links = [
+  ['/', 'Home'], ['/community-highlights/', 'Fort Myers'], ['/today/', 'Today'],
+  ['/map/', 'Map'], ['/planner/', 'My planner'], ['/search/', 'Search'],
+  ['/archive/', 'Archive'], ['/app/', 'Install LeeScoop'], ['/feature-event/', '$50 event review']
+];
+const current = (href: string) => Astro.url.pathname === href ||
+  (href !== '/' && Astro.url.pathname.startsWith(href));
 ---
 <header class="site-header home-header-strip">
   <div class="wrap home-header-grid">
     <div class="home-brand-block">
       <div class="home-brand-row">
         <a class="brand brand-logo-link" href="/" aria-label="LeeScoop home">
-          <img class="brand-logo" src="/branding/leescoop-logo.png" alt="LeeScoop logo" loading="eager" decoding="async" />
+          <ResponsiveCover class="brand-logo" width={1138} height={371} sizes="150px" src="/branding/leescoop-logo.png" alt="LeeScoop logo" loading="eager" />
           <span class="sr-only">LeeScoop</span>
         </a>
         <div class="header-actions">
           <nav class="main-nav" aria-label="Primary">
-            <a href="/" aria-current={Astro.url.pathname === "/" ? "page" : undefined}>Home</a>
-            <a href="/today/" aria-current={Astro.url.pathname.startsWith("/today") ? "page" : undefined}>Today</a>
-            <a href="/map/" aria-current={Astro.url.pathname.startsWith("/map/") ? "page" : undefined}>Map</a>
-            <a href="/planner/" aria-current={Astro.url.pathname.startsWith("/planner") ? "page" : undefined}>My planner</a>
-            {!enableSearchShortcut && (
-              <>
-                <a href="/search/">Search</a>
-              </>
-            )}
-            <a href="/archive/">Archive</a>
-            <a class="nav-feature-event" href="/feature-event/">Feature an event</a>
+            {links.map(([href, label]) => (
+              <a href={href} class:list={{'nav-feature-event': href === '/feature-event/'}} aria-current={current(href) ? 'page' : undefined}>{label}</a>
+            ))}
           </nav>
           <div class="header-account" data-header-account hidden>
             <div class="header-account-authed" data-header-authed hidden>
@@ -49,7 +40,7 @@ const {
                   <input name="password" type="password" autocomplete="current-password" required />
                 </label>
                 <button type="submit">Log in</button>
-                <p data-header-login-status></p>
+                <p data-header-login-status role="status"></p>
               </form>
             </details>
           </div>
@@ -57,48 +48,60 @@ const {
         <details class="mobile-nav-details">
           <summary aria-label="Navigation menu">Menu</summary>
           <nav class="mobile-nav" aria-label="Mobile primary">
-            <a href="/" aria-current={Astro.url.pathname === "/" ? "page" : undefined}>Home</a>
-            <a href="/today/" aria-current={Astro.url.pathname.startsWith("/today") ? "page" : undefined}>Today</a>
-            <a href="/map/" aria-current={Astro.url.pathname.startsWith("/map/") ? "page" : undefined}>Map</a>
-            <a href="/planner/" aria-current={Astro.url.pathname.startsWith("/planner") ? "page" : undefined}>My planner</a>
-            {!enableSearchShortcut && (
-              <>
-                <a href="/search/">Search</a>
-              </>
-            )}
-            <a href="/archive/">Archive</a>
-            <a class="nav-feature-event" href="/feature-event/">Feature an event</a>
+            {links.map(([href, label]) => (
+              <a href={href} class:list={{'nav-feature-event': href === '/feature-event/'}} aria-current={current(href) ? 'page' : undefined}>{label}</a>
+            ))}
           </nav>
         </details>
       </div>
-      <p class="site-tagline">We scan local forums, event pages, community calendars, and public posts across Lee County to bring the latest events and local news into one clean feed.</p>
     </div>
   </div>
 </header>
 
-{enableSearchShortcut && (
-  <script is:inline>
-    (() => {
-      const triggers = Array.from(document.querySelectorAll('[data-search-shortcut]'));
-      if (!triggers.length) return;
-
-      triggers.forEach((trigger) => {
-        if (!(trigger instanceof HTMLElement)) return;
-        trigger.addEventListener('click', () => {
-          const targetId = trigger.getAttribute('data-search-target');
-          if (!targetId) return;
-          const input = document.getElementById(targetId);
-          if (!(input instanceof HTMLElement)) return;
-          const menu = trigger.closest('details');
-          if (menu instanceof HTMLDetailsElement) menu.open = false;
-          input.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          window.setTimeout(() => {
-            if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) input.focus();
-          }, 220);
-        });
-      });
-    })();
-  </script>
-)}
-
 <script is:inline type="module" src="/scripts/header-account.js"></script>
+<script>
+  const menus = document.querySelectorAll<HTMLDetailsElement>('.site-header details, details.discovery-more');
+  // A second open disclosure should never cover a login field or a keyboard target.
+  for (const menu of menus) {
+    menu.addEventListener('toggle', () => {
+      if (menu.open) menus.forEach(other => { if (other !== menu) other.open = false; });
+    });
+    menu.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !menu.open) return;
+      menu.open = false;
+      menu.querySelector('summary')?.focus();
+    });
+    menu.addEventListener('focusout', event => {
+      if (event.relatedTarget instanceof Node && !menu.contains(event.relatedTarget)) menu.open = false;
+    });
+  }
+  document.addEventListener('click', event => {
+    for (const menu of menus) {
+      if (menu.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+    }
+  });
+</script>
+
+<style>
+  .site-header .home-brand-row { position: relative; }
+  .site-header :is(summary, .mobile-nav a, .main-nav a, .header-login-panel button) { min-height: 44px; }
+  .site-header .main-nav a { display: inline-flex; align-items: center; padding-inline: .48rem; font-size: .82rem; }
+  .site-header a[aria-current] { text-decoration: underline; text-underline-offset: .3em; }
+  .site-header :is(summary, a, button, input):focus-visible { outline: 3px solid #f28b42; outline-offset: 3px; }
+  .site-header .mobile-nav { max-height: min(72dvh, 34rem); overflow: auto; }
+  .site-header .header-login-panel input { font-size: 1rem; }
+  @media (max-width: 1160px) {
+    .site-header .main-nav { display: none; }
+    .site-header .mobile-nav-details { display: block; }
+    .site-header .home-brand-row { display: flex; flex-wrap: nowrap; align-items: center; gap: .5rem; }
+    .site-header .header-actions { margin-left: auto; }
+    .site-header .header-account { position: static; }
+    .site-header .header-login-panel { right: 0; width: min(19rem, 100%); }
+    .site-header .header-login summary { padding-inline: .65rem; }
+  }
+  @media (max-width: 460px) {
+    .site-header .brand-logo-link { width: min(35vw, 8rem); }
+    .site-header .home-brand-row:has([data-header-authed]:not([hidden])) { flex-wrap: wrap; }
+    .site-header .header-account:has([data-header-authed]:not([hidden])) { max-width: 100%; }
+  }
+</style>

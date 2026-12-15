@@ -342,6 +342,10 @@ def frontmatter(kind: str, item: dict[str, Any], slug: str, cover: str) -> str:
             f"audience: {yaml_string(item.get('audience', ''))}",
             f"cost: {yaml_string(item.get('cost', ''))}",
         ])
+        for field in ("eventSchedule", "eventStatus", "eventSessions"):
+            if item.get(field):
+                # A JSON value is valid YAML and keeps local dates and clocks quoted.
+                lines.append(f"{field}: {json.dumps(item[field], ensure_ascii=False)}")
         if item.get("sourceUrlScope") == "collection":
             lines.extend([
                 "sourceUrlScope: collection",

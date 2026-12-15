@@ -26,7 +26,11 @@ function renderSaved() {
   if (result) result.textContent = savedOnly ? `${count} saved ${count === 1 ? 'item' : 'items'} · this browser` : result.getAttribute('data-base-text') ?? result.textContent;
 }
 renderSaved();
-document.addEventListener('leescoop:filtered', renderSaved);
+document.addEventListener('leescoop:filtered', () => {
+  savedOnly = document.getElementById('saved-filter')?.getAttribute('aria-pressed') === 'true';
+  renderSaved();
+});
+window.addEventListener('pageshow', () => { saved.sync(); renderSaved(); });
 window.addEventListener('storage', event => { if (event.key === SAVED_PLANS_KEY || event.key === null) { saved.sync(); renderSaved(); } });
 document.getElementById('saved-filter')?.addEventListener('click', event => {
   savedOnly = !savedOnly;

@@ -16,11 +16,12 @@ sourceType: official
 contentType: brief
 eventDate: 2026-12-01T12:00:00-05:00
 eventEndDate: 2027-01-01T23:59:59-05:00
+eventSchedule: continuous
 eventTime: See official schedule for times
 city: Bonita Springs
 location: Bonita Springs
 venue: Riverside Park
-address: ""
+address: "10450 Reynolds Street, Bonita Springs, FL 34135"
 audience: Families and anyone planning an evening walk in downtown Bonita Springs.
 cost: Check the official event details
 sourceUrlScope: collection

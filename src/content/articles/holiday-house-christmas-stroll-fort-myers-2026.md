@@ -16,6 +16,16 @@ sourceType: official
 contentType: brief
 eventDate: 2026-12-01T17:00:00-05:00
 eventEndDate: 2026-12-17T21:00:00-05:00
+eventSessions:
+  - {"date": "2026-12-01", "start": "17:00", "end": "21:00"}
+  - {"date": "2026-12-02", "start": "17:00", "end": "21:00"}
+  - {"date": "2026-12-03", "start": "17:00", "end": "21:00"}
+  - {"date": "2026-12-08", "start": "17:00", "end": "21:00"}
+  - {"date": "2026-12-09", "start": "17:00", "end": "21:00"}
+  - {"date": "2026-12-10", "start": "17:00", "end": "21:00"}
+  - {"date": "2026-12-15", "start": "17:00", "end": "21:00"}
+  - {"date": "2026-12-16", "start": "17:00", "end": "21:00"}
+  - {"date": "2026-12-17", "start": "17:00", "end": "21:00"}
 eventTime: "Home tours: 5–9 p.m. on Dec. 1–3, 8–10 and 15–17"
 city: Fort Myers
 location: Fort Myers

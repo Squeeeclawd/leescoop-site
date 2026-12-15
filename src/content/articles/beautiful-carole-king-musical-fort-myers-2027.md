@@ -16,6 +16,15 @@ sourceType: official
 contentType: brief
 eventDate: 2027-01-05T19:30:00-05:00
 eventEndDate: 2027-01-10T23:59:59-05:00
+eventSessions:
+  - {"date": "2027-01-05", "start": "19:30"}
+  - {"date": "2027-01-06", "start": "19:30"}
+  - {"date": "2027-01-07", "start": "13:00"}
+  - {"date": "2027-01-07", "start": "19:30"}
+  - {"date": "2027-01-08", "start": "19:30"}
+  - {"date": "2027-01-09", "start": "13:00"}
+  - {"date": "2027-01-09", "start": "19:30"}
+  - {"date": "2027-01-10", "start": "13:00"}
 eventTime: "Jan 5–6 at 7:30 PM; Jan 7 and 9 at 1 and 7:30 PM; Jan 8 at 7:30 PM; Jan 10 at 1 PM."
 city: Fort Myers
 location: Fort Myers

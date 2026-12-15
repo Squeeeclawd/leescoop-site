@@ -98,13 +98,13 @@ function buildPaidSubmissionMessage(submission) {
   return { subject, text, html };
 }
 
-async function sendWithResend(env, { to, from, subject, text, html }) {
+async function sendWithResend(env, { to, from, subject, text, html, keyId }) {
   const key = env?.RESEND_API_KEY || '';
   if (!key) return { ok: false, skipped: true, reason: 'missing RESEND_API_KEY' };
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
-      authorization: `Bearer ${key}`,
+      authorization: `Bearer ${key}`, 'Idempotency-Key': keyId,
       'content-type': 'application/json'
     },
     body: JSON.stringify({ from, to, subject, text, html })
@@ -140,7 +140,7 @@ export async function sendPaidEventSubmissionEmail(env, submission) {
 
   const from = env?.FEATURE_EVENT_NOTIFY_FROM || env?.ADMIN_NOTIFY_FROM || DEFAULT_FROM;
   const message = buildPaidSubmissionMessage(submission);
-  const payload = { to, from, ...message };
+  const payload = { to, from, ...message, keyId: 'paid-review-' + submission.id };
 
   try {
     const resend = await sendWithResend(env, payload);

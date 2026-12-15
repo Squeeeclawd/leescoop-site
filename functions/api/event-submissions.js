@@ -1,3 +1,4 @@
+import { ensureEventSubmissionSchema } from '../_lib/submissions.js';
 import { checkRateLimit, sha256Hex, verifyTurnstileIfConfigured } from '../_lib/auth.js';
 import { badRequest, clientIp, json, nowIso, readJson, requireDb, userAgent } from '../_lib/http.js';
 
@@ -23,18 +24,6 @@ const MAX = {
 };
 
 const MAX_IMAGE_UPLOAD_BYTES = 1.5 * 1024 * 1024;
-const IMAGE_COLUMNS = [
-  ['image_preference', 'TEXT'],
-  ['image_url', 'TEXT'],
-  ['image_upload_name', 'TEXT'],
-  ['image_upload_mime', 'TEXT'],
-  ['image_upload_size', 'INTEGER'],
-  ['image_upload_width', 'INTEGER'],
-  ['image_upload_height', 'INTEGER'],
-  ['image_upload_data_url', 'TEXT'],
-  ['image_notes', 'TEXT']
-];
-
 function clean(value, max = 500) {
   return String(value || '').replace(/\r\n/g, '\n').replace(/[\t ]+\n/g, '\n').trim().slice(0, max);
 }
@@ -49,73 +38,12 @@ function cleanInt(value, max = 100000) {
   return Math.min(Math.round(number), max);
 }
 
-async function addMissingColumns(db, columns) {
-  for (const [name, type] of columns) {
-    try {
-      await db.prepare(`ALTER TABLE event_submissions ADD COLUMN ${name} ${type}`).run();
-    } catch (error) {
-      if (!String(error?.message || error).toLowerCase().includes('duplicate column')) throw error;
-    }
-  }
-}
-
 function appendPaymentParams(paymentLink, submissionId, email) {
   if (!paymentLink) return '';
   const url = new URL(paymentLink);
   url.searchParams.set('client_reference_id', submissionId);
   if (email) url.searchParams.set('prefilled_email', email);
   return url.toString();
-}
-
-async function ensureEventSubmissionSchema(db) {
-  await db.prepare(`CREATE TABLE IF NOT EXISTS rate_limits (
-    key TEXT PRIMARY KEY,
-    window_start INTEGER NOT NULL,
-    count INTEGER NOT NULL,
-    updated_at TEXT NOT NULL
-  )`).run();
-  await db.prepare('CREATE INDEX IF NOT EXISTS rate_limits_window_idx ON rate_limits(window_start)').run();
-
-  await db.prepare(`CREATE TABLE IF NOT EXISTS event_submissions (
-    id TEXT PRIMARY KEY,
-    event_name TEXT NOT NULL,
-    event_date TEXT,
-    event_time TEXT,
-    venue TEXT,
-    address TEXT,
-    city TEXT,
-    event_url TEXT,
-    ticket_url TEXT,
-    description TEXT,
-    organizer_name TEXT,
-    organizer_email TEXT,
-    organizer_phone TEXT,
-    expected_attendance TEXT,
-    image_preference TEXT,
-    image_url TEXT,
-    image_upload_name TEXT,
-    image_upload_mime TEXT,
-    image_upload_size INTEGER,
-    image_upload_width INTEGER,
-    image_upload_height INTEGER,
-    image_upload_data_url TEXT,
-    image_notes TEXT,
-    notes TEXT,
-    status TEXT NOT NULL DEFAULT 'pending_payment',
-    payment_status TEXT NOT NULL DEFAULT 'unpaid',
-    stripe_reference TEXT,
-    stripe_checkout_session_id TEXT,
-    stripe_payment_intent_id TEXT,
-    paid_at TEXT,
-    ip_hash TEXT,
-    user_agent_hash TEXT,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-  )`).run();
-  await addMissingColumns(db, IMAGE_COLUMNS);
-  await db.prepare('CREATE INDEX IF NOT EXISTS event_submissions_status_idx ON event_submissions(status, created_at)').run();
-  await db.prepare('CREATE INDEX IF NOT EXISTS event_submissions_payment_idx ON event_submissions(payment_status, created_at)').run();
-  await db.prepare('CREATE INDEX IF NOT EXISTS event_submissions_email_idx ON event_submissions(organizer_email, created_at)').run();
 }
 
 export async function onRequestPost({ request, env }) {
@@ -159,8 +87,17 @@ export async function onRequestPost({ request, env }) {
   const notes = clean(data.notes, MAX.notes);
 
   if (eventName.length < 3) return badRequest('Event name is required.');
-  if (eventDate && !/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) return badRequest('Event date needs to use the date picker format.');
-  if (organizerEmail && !isValidEmail(organizerEmail)) return badRequest('If you add an email, it needs to look like an email address.');
+  const date = new Date(eventDate + 'T12:00:00Z');
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0,10) !== eventDate)
+    return badRequest('Enter the event date.');
+  if (eventDate < new Intl.DateTimeFormat('en-CA', {timeZone:'America/New_York'}).format(new Date()))
+    return badRequest('Choose today or a future date.');
+  if (!isValidEmail(organizerEmail)) return badRequest('Enter an email for the review.');
+  try {
+    for (const link of [eventUrl, ...(ticketUrl ? [ticketUrl] : [])]) {
+      if (!['https:', 'http:'].includes(new URL(link).protocol)) throw Error();
+    }
+  } catch { return badRequest('Include a public event link and use full web addresses.'); }
   if (imageUrl && !/^https?:\/\//i.test(imageUrl)) return badRequest('Image link needs to start with http:// or https://.');
   if (imageUploadDataUrl) {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(imageUploadMime)) return badRequest('Uploaded image must be JPG, PNG, or WebP.');

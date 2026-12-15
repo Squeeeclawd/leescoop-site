@@ -1,12 +1,8 @@
-// Executes the homepage inline script against the Sept. 15 Today screenshot case:
+// Executes the homepage browser module against the Sept. 15 Today screenshot case:
 // one valid ongoing range, one already-expired start date, one future event, and one news item.
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import vm from 'node:vm';
-import { discoveryTestWindow } from './discovery_test_window.mjs';
+import { discoveryTestWindow, runDiscovery } from './discovery_test_window.mjs';
 
-const source = fs.readFileSync('src/pages/index.astro', 'utf8');
-const script = source.match(/<script is:inline>([\s\S]*?)<\/script>/)[1];
 
 class Element {
   constructor(attrs = {}) {
@@ -64,7 +60,7 @@ const document = {
   addEventListener(key, fn) { handlers[key] = fn; }
 };
 const filterWindow = discoveryTestWindow(handlers);
-vm.runInNewContext(script, {Event: class {}, document, window: filterWindow, URL, Date: Clock, Intl, HTMLElement: Element, HTMLInputElement: Element, HTMLFormElement: Element, HTMLButtonElement: Element});
+runDiscovery({Event: class {}, document, window: filterWindow, URL, Date: Clock, Intl, HTMLElement: Element, HTMLInputElement: Element, HTMLFormElement: Element, HTMLButtonElement: Element});
 
 const click = element => handlers.click({target: element, preventDefault() {}});
 const shown = () => tiles.flatMap((tile, index) => tile.hidden ? [] : [index]);

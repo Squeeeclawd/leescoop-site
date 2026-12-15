@@ -1,0 +1,44 @@
+{
+  "id": "/",
+  "name": "LeeScoop · Lee County Events",
+  "short_name": "LeeScoop",
+  "description": "Local outings, the weekend guide, maps and saved events for Lee County, Florida.",
+  "lang": "en-US",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#123b40",
+  "background_color": "#faf7ef",
+  "icons": [
+    {
+      "src": "/branding/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/branding/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "This weekend in Fort Myers",
+      "url": "/community-highlights/"
+    },
+    {
+      "name": "Today's events",
+      "url": "/today/"
+    },
+    {
+      "name": "My planner",
+      "url": "/planner/"
+    },
+    {
+      "name": "Map",
+      "url": "/map/"
+    }
+  ]
+}

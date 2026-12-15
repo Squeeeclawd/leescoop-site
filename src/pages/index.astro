@@ -4,8 +4,13 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
-import { activeArticles, articlePath, eventArchiveCutoff, sortArticlesForFeed, tagCounts } from '@/lib/content';
-import { homepageDateKey, homepageDisplayDate, homepageTimelineDateLabel, homepageTimelineDateText } from '@/lib/homepageDateLabels';
+import ResponsiveCover from '@/components/ResponsiveCover.astro';
+import { activeArticles, articlePath, eventArchiveCutoff, eventSessionData, eventScheduleLabel, isFreeEvent, siteNow, tagCounts } from '@/lib/content';
+import { sessionDateText, sessionInWindow } from '@/lib/eventSessions';
+import { compareSessions, dateWindowsAt } from '@/lib/discoveryWindows';
+import { formatHomepageLongDate } from '@/lib/homepageDateLabels';
+import { areaGroup } from '@/lib/areaAtlas';
+import { site } from '@/data/site';
 
 const todayEdition = Astro.url.pathname.replace(/\/$/, '') === '/today';
 const pageTitle = todayEdition ? 'Today in Lee County — LeeScoop' : 'Lee County events and local news | LeeScoop';
@@ -13,92 +18,31 @@ const pageDescription = todayEdition
   ? 'Find events happening today in Lee County, Florida, and save a plan for later.'
   : 'Discover events and source-linked local news in Lee County, Florida, and save your next outing.';
 const allArticles = await getCollection('articles');
-const visible = activeArticles(allArticles);
-const feed = sortArticlesForFeed(visible);
-
-const cardFeed = [...feed.filter(a => a.data.contentKind === 'event'), ...feed.filter(a => a.data.contentKind === 'news')];
-const topTags = tagCounts(allArticles).slice(0, 10);
-
-const categoryAccentMap: Record<string, string> = {
-  'Cape Coral': '#07506F',
-  'Fort Myers': '#197894',
-  'Bonita Springs': '#4FA7BC',
-  'Estero': '#8BD2DE',
-  'Fort Myers Beach': '#D94B32',
-  'Sanibel': '#F28B42',
-  'Lehigh Acres': '#F7DE69',
-  'North Fort Myers': '#063A52',
-  'Pine Island / Matlacha': '#8BD2DE',
-  'Boca Grande': '#197894',
-  'Captiva': '#4FA7BC'
-};
-
-const categoryTextMap: Record<string, string> = {
-  'Cape Coral': '#FFFFFF',
-  'Fort Myers': '#FFFFFF',
-  'Bonita Springs': '#063A52',
-  'Estero': '#063A52',
-  'Fort Myers Beach': '#FFFFFF',
-  'Sanibel': '#063A52',
-  'Lehigh Acres': '#063A52',
-  'North Fort Myers': '#FFFFFF',
-  'Pine Island / Matlacha': '#063A52',
-  'Boca Grande': '#FFFFFF',
-  'Captiva': '#063A52'
-};
-
-const categoryOrder = [
-  'Cape Coral',
-  'Fort Myers',
-  'Bonita Springs',
-  'Estero',
-  'Fort Myers Beach',
-  'Sanibel',
-  'Lehigh Acres',
-  'North Fort Myers',
-  'Pine Island / Matlacha',
-  'Boca Grande',
-  'Captiva'
-];
-
-function areaFor(article: typeof visible[number]) {
-  return article.data.city || article.data.category;
-}
-
-const categoryStats = categoryOrder.map((category) => ({
-  category,
-  count: cardFeed.filter((article) => areaFor(article) === category).length,
-  accent: categoryAccentMap[category] ?? '#197894',
-  textColor: categoryTextMap[category] ?? '#FFFFFF'
-})).filter((item) => item.count > 0);
-
+const now = siteNow();
+const today = dateWindowsAt(now).today;
+const visible = activeArticles(allArticles, now);
+const recentNews = visible.filter(a => a.data.contentKind === 'news' && now.getTime() - a.data.date.getTime() < 30 * 86400_000);
+const events = visible.filter(article => article.data.contentKind === 'event');
+const sessionMap = new Map(events.map(article => [article.slug, eventSessionData(article)]));
+const current = (article: typeof visible[number]) => sessionInWindow(sessionMap.get(article.slug) ?? [], '', '', now.getTime());
+events.sort((a, b) => compareSessions(current(a), current(b), today.start, now.getTime()));
+const cardFeed = [...events, ...recentNews];
+const topTags = tagCounts(cardFeed, now).slice(0, 10);
+const areaFor = (article: typeof visible[number]) => article.data.city || article.data.category;
+const areas = Array.from(new Set([...site.categories, ...cardFeed.map(areaFor)])).sort();
+const categoryStats = areas.map(category => ({
+  category, count: cardFeed.filter(article => areaFor(article) === category || areaGroup(areaFor(article)) === category).length
+}));
 const contentKindStats = [
-  { kind: 'event', label: 'Events', count: cardFeed.filter((article) => article.data.contentKind !== 'news').length },
-  { kind: 'news', label: 'Local News', count: cardFeed.filter((article) => article.data.contentKind === 'news').length }
+  { kind: 'event', label: 'Events', count: cardFeed.length - recentNews.length },
+  ...(recentNews.length ? [{ kind: 'news', label: 'News', count: recentNews.length }] : [])
 ];
-
-function eventEndDateKey(article: typeof visible[number]) {
-  if (article.data.contentKind !== 'event') return '';
-  return homepageDateKey(eventArchiveCutoff(article) ?? article.data.eventDate);
-}
 
 const dateWindowStats = [
   { window: 'today', label: 'Today', help: 'Lee County time' },
   { window: 'weekend', label: 'This weekend', help: 'Sat + Sun' },
   { window: 'next14', label: 'Next 14 days', help: 'Today + 13 days' }
 ];
-
-function timelineDateLabel(article: typeof visible[number]) {
-  return homepageTimelineDateLabel(article, eventArchiveCutoff(article));
-}
-
-function timelineDateText(article: typeof visible[number]) {
-  return homepageTimelineDateText(article, eventArchiveCutoff(article));
-}
-
-function displayDate(article: typeof visible[number]) {
-  return homepageDisplayDate(article);
-}
 
 function safeSourceUrl(value?: string) {
   if (!value) return undefined;
@@ -127,11 +71,11 @@ function tileSearch(article: typeof visible[number]) {
 <BaseLayout title={pageTitle} description={pageDescription} image="/branding/leescoop-social-art.png" imageWidth={1254} imageHeight={1254}>
   <div class="discovery-shell">
   <a class="discovery-skip" href="#latest-feed">Skip to feed</a>
-  <Header enableSearchShortcut={true} />
+  <Header />
   <main class="homepage-main discovery" data-homepage-root data-initial-window={todayEdition ? 'today' : ''}>
     <header class="edition-masthead">
       <div>
-        <p class="edition-dateline">Southwest Florida <span aria-hidden="true">/</span> Events &amp; local news</p>
+        <p class="edition-dateline">Southwest Florida <span aria-hidden="true">/</span> Local events</p>
         <h1 class="discovery-heading">{todayEdition ? <>Today in <em>Lee County.</em></> : <>What’s on in <em>Lee County?</em></>}</h1>
       </div>
       <a class="edition-planner" href="/planner/">
@@ -140,11 +84,16 @@ function tileSearch(article: typeof visible[number]) {
         <span class="edition-arrow" aria-hidden="true">↗</span>
       </a>
     </header>
+    <nav class="edition-links" aria-label="Local guides">
+      <a href="/community-highlights/">Fort Myers this weekend →</a>
+      <a href="/recurring/">Recurring<span class="wide-label">events</span> →</a>
+    </nav>
     <section class="discovery-filters" id="browse" aria-label="Browse LeeScoop feed" data-filter-tile>
       <div class="discovery-filter-top">
         <div class="discovery-tabs" role="group" aria-label="Feed type">
           {contentKindStats.map(item => <button type="button" data-filter-kind={item.kind} aria-pressed={item.kind === 'event' ? 'true' : 'false'}>{item.label} <span data-count-kind={item.kind}>{item.count}</span></button>)}
         </div>
+        {!recentNews.length && <a class="past-news" href="/archive/?kind=news">News<span class="wide-label">&nbsp;archive</span></a>}
         <button type="button" id="saved-filter" aria-pressed="false">Saved</button>
         <details class="discovery-more">
           <summary>Search &amp; area</summary>
@@ -157,13 +106,14 @@ function tileSearch(article: typeof visible[number]) {
               {categoryStats.map(item => <button type="button" data-filter-category={item.category} data-filter-pill={item.category} aria-pressed="false">{item.category} <span data-count-for={item.category}>{item.count}</span></button>)}
             </div>
             <a class="discovery-map-link" href="/map/">Browse areas on the map →</a>
-            <p>Dates are in Lee County time. Runs may have select performances; check the organizer.</p>
+            <a class="discovery-map-link" data-archive-search href="/search/">Search the full archive →</a>
+            <p>Dates are in Lee County time. Only scheduled dates appear in day filters.</p>
           </div>
         </details>
       </div>
       <div class="discovery-dates" role="group" aria-label="Event date filters (America/New_York)">
-        {dateWindowStats.map(item => <button type="button" class="date-window-filter" data-filter-date-window={item.window} aria-pressed="false" title={item.help}>{item.label} <span data-count-date-window={item.window}>0</span></button>)}
-        <button type="button" id="filter-clear-all" hidden>Reset</button>
+        {dateWindowStats.map(item => <button type="button" class="date-window-filter" data-filter-date-window={item.window} aria-pressed="false" title={item.help}>{item.window === 'next14' ? <><span class="wide-label">Next</span>14 days</> : item.label} <span data-count-date-window={item.window}>0</span></button>)}
+        <button type="button" id="free-filter" aria-pressed="false">Free</button>
       </div>
     </section>
     <section id="latest-feed" class="discovery-feed" aria-label="Upcoming events and local updates" tabindex="-1">
@@ -175,303 +125,63 @@ function tileSearch(article: typeof visible[number]) {
             <button type="button" data-clear-refinement="query" hidden><span></span><b aria-hidden="true">×</b></button>
           </div>
         </div>
-        <a class="recurring-guide-link" href="/recurring/">Recurring events guide <span aria-hidden="true">→</span></a>
+        <button type="button" id="filter-clear-all" hidden>Reset</button>
       </div>
       <p id="action-status" role="status" class="discovery-action-status"></p>
       <noscript>
         <style is:inline>
           .discovery-filters, .discovery-actions button, .discovery-feed-status { display: none; }
-          [data-initial-window="today"] .home-tile-grid { display: none; }
         </style>
-        {todayEdition
-          ? <p>Turn on JavaScript to see events for today in Lee County time, or <a href="/">browse all dated listings</a>.</p>
-          : <p>Browse all dated listings below. Event details and calendar downloads work without JavaScript.</p>}
+        <p>Showing {todayEdition ? 'the day’s events as of ' + formatHomepageLongDate(now) : 'all upcoming events'}. <a href="/archive/">Browse the archive</a>.</p>
       </noscript>
       <div class="home-tile-grid" id="home-tile-grid">
         {cardFeed.map((article, index) => {
-          const cardDate = displayDate(article);
+          const sessions = sessionMap.get(article.slug) ?? [];
+          const session = sessionInWindow(sessions, todayEdition ? today.start : '', todayEdition ? today.end : '', now.getTime());
           const news = article.data.contentKind === 'news';
           const archivedIllustration = /^\*?Archived [^\n;]*illustration; not a photograph/im.test(article.body);
-          const destination = news ? safeSourceUrl(article.data.sourceUrl) ?? articlePath(article) : articlePath(article);
-          return <article class="home-tile discovery-card" data-slug={article.slug} data-category={areaFor(article)} data-kind={news ? 'news' : 'event'} data-display-date={cardDate?.toISOString() ?? ''} data-date-key={homepageDateKey(cardDate)} data-end-date-key={eventEndDateKey(article)} data-active-until={!news ? eventArchiveCutoff(article)?.toISOString() ?? '' : ''} data-search={tileSearch(article)}>
+          const destination = articlePath(article);
+          const sourceLink = news ? safeSourceUrl(article.data.sourceUrl) : undefined;
+          return <article class="home-tile discovery-card" id={'listing-' + article.slug}
+            hidden={news || (todayEdition && !session)} data-slug={article.slug} data-category={areaFor(article)} data-area-group={areaGroup(areaFor(article))}
+            data-kind={news ? 'news' : 'event'} data-free={String(isFreeEvent(article))}
+            data-sessions={news ? undefined : JSON.stringify(sessions)}
+            data-active-until={news ? new Date(article.data.date.getTime() + 30 * 86400_000).toISOString() : eventArchiveCutoff(article)?.toISOString()}
+            data-search={tileSearch(article)}>
             {article.data.coverImage && <figure class="discovery-media">
-              <a class="discovery-image-link" href={destination} tabindex="-1" aria-hidden="true"><img src={article.data.coverImage} alt="" width="1216" height="704" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" /></a>
+              <a class="discovery-image-link" data-story href={destination} tabindex="-1" aria-hidden="true"><ResponsiveCover src={article.data.coverImage} alt="" width={1216} height={704} loading={index === 0 && (!todayEdition || session) ? 'eager' : 'lazy'} sizes="(max-width: 760px) 88px, (max-width: 990px) 48vw, 520px" /></a>
               {archivedIllustration && <figcaption>Archive illustration</figcaption>}
             </figure>}
             <div class="discovery-card-body">
               <div class="discovery-kicker"><span>{areaFor(article)}</span>{news ? <span>Local news</span> : article.data.featured && <span>Scoop pick</span>}</div>
-              <p class="discovery-date"><time datetime={cardDate?.toISOString()}>{timelineDateLabel(article)} {timelineDateText(article)}</time></p>
-              <h2><a href={destination}>{article.data.title}</a></h2>
-              {!news && <p class="discovery-place">{article.data.venue ?? article.data.location ?? article.data.city}{article.data.eventTime && ` · ${article.data.eventTime}`}{article.data.cost && ` · ${article.data.cost}`}</p>}
+              <p class="discovery-date">
+                {news ? <time datetime={article.data.date.toISOString()}>Posted {formatHomepageLongDate(article.data.date)}</time> :
+                  <time data-session-label datetime={session?.startKey}>{session ? [sessionDateText(session), session.timeLabel].filter(Boolean).join(' · ') : eventScheduleLabel(article)}</time>}
+              </p>
+              <h2><a data-story href={destination}>{article.data.title}</a></h2>
+              {!news && <p class="discovery-place">{[article.data.venue ?? article.data.location ?? article.data.city, article.data.cost].filter(Boolean).join(' · ')}</p>}
               <p class="discovery-excerpt">{article.data.excerpt.length > 180 ? article.data.excerpt.slice(0, 177) + '…' : article.data.excerpt}</p>
               <div class="discovery-actions">
-                <a class="discovery-primary" href={destination}>{news ? `Read at ${article.data.sourceName || 'source'} ↗` : 'Details ↗'}</a>
+                <a class="discovery-primary" data-story href={destination}>{news ? 'Read story →' : 'Details ↗'}</a>
+                {sourceLink && <a href={sourceLink}>{article.data.sourceName || 'Source'} ↗</a>}
                 <button type="button" data-save={article.slug} aria-pressed="false" aria-label={`Save ${article.data.title}`}>Save</button>
                 <button type="button" data-share={articlePath(article)} data-title={article.data.title} aria-label={`Share ${article.data.title}`}>Share</button>
-                {!news && article.data.eventDate && <a href={`/calendar/${article.slug}.ics`} download aria-label={`Download date reminder for ${article.data.title}`}>Calendar</a>}
+                {!news && sessions.length > 0 && <a href={`/calendar/${article.slug}.ics`} download aria-label={`Download date reminder for ${article.data.title}`}>Calendar</a>}
               </div>
             </div>
           </article>;
         })}
       </div>
-      <div class="home-empty-state" id="home-empty-state" role="status" hidden>No listings match this view. <a href="/">Browse all events</a>.</div>
+      <div class="home-empty-state" id="home-empty-state" role="status" hidden>No listings match this view. <a href="/">Browse all events</a> or <a data-archive-search href="/search/">search the full archive</a>.</div>
       <p id="saved-empty" role="status" hidden>No saved items in this view. Save a few plans, or reset your filters.</p>
-      <p class="discovery-footnote">Saved on this browser, no account needed. Calendar downloads are date reminders, not tickets; confirm times with the organizer.</p>
+      <p class="discovery-footnote">Saved on this browser, no account needed. Calendar reminders don’t reserve tickets. Confirm times with the organizer.</p>
     </section>
   </main>
   <Footer tags={topTags} />
   </div>
-  <script is:inline>
-    (() => {
-      const tiles = Array.from(document.querySelectorAll('.home-tile'));
-      const filterPills = Array.from(document.querySelectorAll('[data-filter-pill]'));
-      const kindButtons = Array.from(document.querySelectorAll('[data-filter-kind]'));
-      const searchInput = document.getElementById('home-filter-input');
-      const searchForm = document.getElementById('filter-search-form');
-      const clearAll = document.getElementById('filter-clear-all');
-      const emptyState = document.getElementById('home-empty-state');
-      const refinements = document.querySelector('.active-refinements');
-      const refinementButtons = Array.from(document.querySelectorAll('[data-clear-refinement]'));
-      const dateButtons = Array.from(document.querySelectorAll('[data-filter-date-window]'));
-      const feature = document.querySelector('[data-expirable-feature]');
-      const initialWindow = document.querySelector('[data-homepage-root]')?.getAttribute('data-initial-window') || '';
-      const editionHeading = initialWindow ? document.querySelector('.discovery-heading') : null;
-      const state = { category: '', kind: 'event', dateWindow: initialWindow, query: '' };
-
-      // Public filters travel with the link; saved plans stay on this browser.
-      function restoreView() {
-        const params = new URL(window.location.href).searchParams;
-        const area = params.get('area');
-        state.category = filterPills.some(pill => pill.getAttribute('data-filter-category') === area) ? area : '';
-        state.kind = params.get('kind') === 'news' ? 'news' : 'event';
-        const when = params.get('when');
-        state.dateWindow = dateButtons.some(button => button.getAttribute('data-filter-date-window') === when) ? when : initialWindow;
-        if (state.kind === 'news' || when === 'all') state.dateWindow = '';
-        state.query = params.get('q') || '';
-        searchInput.value = state.query;
-        applyFilters();
-      }
-
-      function updateView() {
-        const url = new URL(window.location.href);
-        const when = state.kind === 'news' || state.dateWindow === initialWindow ? '' : state.dateWindow || 'all';
-        const filters = { area: state.category, kind: state.kind === 'news' ? 'news' : '', when, q: state.query.trim() };
-        for (const [key, value] of Object.entries(filters)) {
-          if (value) url.searchParams.set(key, value);
-          else url.searchParams.delete(key);
-        }
-        applyFilters();
-        if (url.href !== window.location.href) {
-          // Restricted embeds and browsers that throttle history writes must still filter.
-          try { window.history.replaceState(window.history.state, '', url.href); } catch {}
-        }
-      }
-
-      const localDay = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit'
-      });
-      function dateWindowsAt(now) {
-        const today = localDay.format(now);
-        // Offset a civil date, not an elapsed 24-hour interval across a DST change.
-        const midnight = new Date(today + 'T00:00:00Z');
-        const offset = days => new Date(Date.UTC(
-          midnight.getUTCFullYear(), midnight.getUTCMonth(), midnight.getUTCDate() + days
-        )).toISOString().slice(0, 10);
-        const weekday = midnight.getUTCDay();
-        const saturday = weekday === 0 ? -1 : 6 - weekday;
-        return {
-          today: { start: today, end: today },
-          weekend: { start: offset(saturday), end: offset(saturday + 1) },
-          next14: { start: today, end: offset(13) }
-        };
-      }
-      let filterNow;
-      let dateWindows;
-      const isPastActiveWindow = (tile) => {
-        if (tile.getAttribute('data-kind') !== 'event') return false;
-        const activeUntil = tile.getAttribute('data-active-until');
-        return activeUntil && new Date(activeUntil).getTime() < filterNow.getTime();
-      };
-      const matchesDateWindow = (tile, dateWindow = state.dateWindow) => {
-        if (!dateWindow) return true;
-        if (tile.getAttribute('data-kind') !== 'event') return false;
-        const startKey = tile.getAttribute('data-date-key') || '';
-        const endKey = tile.getAttribute('data-end-date-key') || startKey;
-        const range = dateWindows[dateWindow];
-        if (!startKey || !endKey || !range) return false;
-        return startKey <= range.end && endKey >= range.start;
-      };
-
-      if (feature instanceof HTMLElement && isPastActiveWindow(feature)) feature.hidden = true;
-
-      if (!(searchInput instanceof HTMLInputElement) || !(searchForm instanceof HTMLFormElement) || !(clearAll instanceof HTMLButtonElement) || !(emptyState instanceof HTMLElement)) return;
-
-      const updateCounts = () => {
-        const query = state.query.trim().toLowerCase();
-        filterPills.forEach((pill) => {
-          if (!(pill instanceof HTMLElement)) return;
-          const category = pill.getAttribute('data-filter-category') || '';
-          const countTarget = pill.querySelector('[data-count-for]');
-          const count = tiles.filter((tile) => {
-            const tileCategory = tile.getAttribute('data-category') || '';
-            const tileKind = tile.getAttribute('data-kind') || '';
-            const haystack = tile.getAttribute('data-search') || '';
-            return !isPastActiveWindow(tile) && tileCategory === category && (!state.kind || tileKind === state.kind) && matchesDateWindow(tile) && (!query || haystack.includes(query));
-          }).length;
-          if (countTarget) countTarget.textContent = String(count);
-          pill.hidden = count === 0 && state.category !== category;
-          pill.setAttribute('aria-pressed', String(state.category === category));
-          pill.classList.toggle('is-active', state.category === category);
-        });
-
-        kindButtons.forEach((button) => {
-          if (!(button instanceof HTMLElement)) return;
-          const kind = button.getAttribute('data-filter-kind') || '';
-          const countTarget = button.querySelector('[data-count-kind]');
-          const count = tiles.filter((tile) => {
-            const tileCategory = tile.getAttribute('data-category') || '';
-            const tileKind = tile.getAttribute('data-kind') || '';
-            const haystack = tile.getAttribute('data-search') || '';
-            return !isPastActiveWindow(tile) && tileKind === kind && (!state.category || tileCategory === state.category) && (kind === 'news' || matchesDateWindow(tile)) && (!query || haystack.includes(query));
-          }).length;
-          if (countTarget) countTarget.textContent = String(count);
-          if (button instanceof HTMLButtonElement) button.disabled = count === 0 && state.kind !== kind;
-          button.setAttribute('aria-pressed', String(state.kind === kind));
-          button.classList.toggle('is-active', state.kind === kind);
-        });
-      };
-
-      const updateDateCounts = () => {
-        dateButtons.forEach((button) => {
-          if (!(button instanceof HTMLElement)) return;
-          const dateWindow = button.getAttribute('data-filter-date-window') || '';
-          const countTarget = button.querySelector('[data-count-date-window]');
-          const query = state.query.trim().toLowerCase();
-          const count = tiles.filter((tile) => {
-            const category = tile.getAttribute('data-category') || '';
-            const haystack = tile.getAttribute('data-search') || '';
-            return !isPastActiveWindow(tile) && matchesDateWindow(tile, dateWindow) && (!state.category || category === state.category) && (!query || haystack.includes(query));
-          }).length;
-          if (countTarget) countTarget.textContent = String(count);
-          if (button instanceof HTMLButtonElement) button.disabled = count === 0 && state.dateWindow !== dateWindow;
-          button.setAttribute('aria-pressed', String(state.dateWindow === dateWindow));
-          button.classList.toggle('is-active', state.dateWindow === dateWindow);
-        });
-      };
-
-      const applyFilters = () => {
-        filterNow = new Date();
-        dateWindows = dateWindowsAt(filterNow);
-        if (editionHeading) {
-          editionHeading.firstChild.textContent = state.dateWindow === 'today' ? 'Today in ' : 'Explore ';
-        }
-        if (feature instanceof HTMLElement) feature.hidden = Boolean(isPastActiveWindow(feature));
-        const query = state.query.trim().toLowerCase();
-        let visibleCount = 0;
-        tiles.forEach((tile) => {
-          const category = tile.getAttribute('data-category') || '';
-          const kind = tile.getAttribute('data-kind') || '';
-          const haystack = tile.getAttribute('data-search') || '';
-          const matchesCategory = !state.category || category === state.category;
-          const matchesKind = !state.kind || kind === state.kind;
-          const matchesDate = matchesDateWindow(tile);
-          const matchesQuery = !query || haystack.includes(query);
-          const shouldShow = !isPastActiveWindow(tile) && matchesCategory && matchesKind && matchesDate && matchesQuery;
-          tile.hidden = !shouldShow;
-          if (shouldShow) visibleCount += 1;
-        });
-        const result = document.getElementById('feed-result');
-        if (result) {
-          const noun = state.kind === 'news' ? 'local update' : 'event';
-          const message = `${visibleCount} ${noun}${visibleCount === 1 ? '' : 's'} · Lee County time`;
-          result.textContent = message;
-          result.setAttribute('data-base-text', message);
-        }
-        document.dispatchEvent(new Event('leescoop:filtered'));
-        updateCounts();
-        updateDateCounts();
-        if (refinements) refinements.hidden = !(state.category || state.query.trim());
-        for (const button of refinementButtons) {
-          const isArea = button.getAttribute('data-clear-refinement') === 'category';
-          const value = isArea ? state.category : state.query.trim();
-          button.hidden = !value;
-          button.querySelector('span').textContent = isArea ? value : `“${value}”`;
-          button.setAttribute('aria-label', `Remove ${isArea ? 'area' : 'keyword'} filter: ${value}`);
-        }
-        clearAll.hidden = !(state.category || state.kind !== 'event' || state.dateWindow || state.query.trim());
-        emptyState.hidden = visibleCount > 0;
-      };
-
-      document.addEventListener('click', (event) => {
-        const target = event.target;
-        if (!(target instanceof HTMLElement)) return;
-        const refinement = target.closest('[data-clear-refinement]');
-        if (refinement) {
-          if (refinement.getAttribute('data-clear-refinement') === 'category') state.category = '';
-          else state.query = searchInput.value = '';
-          updateView();
-          const nextControl = refinementButtons.find(button => !button.hidden) || document.querySelector('.discovery-more summary');
-          nextControl?.focus();
-          return;
-        }
-        const filterButton = target.closest('[data-filter-category]');
-        if (filterButton instanceof HTMLElement) {
-          event.preventDefault();
-          const category = filterButton.getAttribute('data-filter-category') || '';
-          state.category = state.category === category ? '' : category;
-          updateView();
-          return;
-        }
-        const kindButton = target.closest('[data-filter-kind]');
-        if (kindButton instanceof HTMLElement) {
-          event.preventDefault();
-          const kind = kindButton.getAttribute('data-filter-kind') || '';
-          state.kind = kind;
-          if (state.kind === 'news') state.dateWindow = '';
-          updateView();
-          return;
-        }
-        const dateButton = target.closest('[data-filter-date-window]');
-        if (dateButton instanceof HTMLElement) {
-          event.preventDefault();
-          const dateWindow = dateButton.getAttribute('data-filter-date-window') || '';
-          state.dateWindow = state.dateWindow === dateWindow ? '' : dateWindow;
-          if (state.dateWindow) state.kind = 'event';
-          updateView();
-          return;
-        }
-        if (target.closest('#filter-clear-all') === clearAll) {
-          state.category = '';
-          state.kind = 'event';
-          state.dateWindow = '';
-          state.query = '';
-          searchInput.value = '';
-          updateView();
-          if (searchInput.closest('details')?.open) searchInput.focus();
-          else kindButtons[0]?.focus();
-        }
-      });
-
-      searchInput.addEventListener('input', () => {
-        state.query = searchInput.value;
-        updateView();
-      });
-
-      searchForm.addEventListener('submit', (event) => {
-        event.preventDefault();
-        state.query = searchInput.value;
-        updateView();
-      });
-
-      restoreView();
-      window.addEventListener('popstate', restoreView);
-      // Keep date counts and expiry accurate for tabs left open across midnight.
-      window.setInterval(applyFilters, 60_000);
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) applyFilters(); });
-    })();
+  <script>
+    import "@/lib/discoveryActions";
+    import "@/scripts/rememberDiscovery";
+    import "@/scripts/discoveryFeed.js";
   </script>
-
-<script>
-import "@/lib/discoveryActions";
-</script>
 </BaseLayout>

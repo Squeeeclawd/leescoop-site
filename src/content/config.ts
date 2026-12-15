@@ -1,5 +1,13 @@
 import { defineCollection, z } from 'astro:content';
 
+// Keep civil dates and clocks as text. UTC midnight can fall on the previous Lee County day.
+const localClock = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
+const eventSession = z.object({
+  date: z.string().date(), start: localClock.optional(), end: localClock.optional()
+}).strict().refine(row => !row.end || (!!row.start && row.start !== row.end), {
+  message: 'A session end needs a distinct start time'
+});
+
 const articles = defineCollection({
   type: 'content',
   schema: z.object({
@@ -26,6 +34,13 @@ const articles = defineCollection({
     eventDate: z.coerce.date().optional(),
     eventEndDate: z.coerce.date().optional(),
     eventTime: z.string().optional(),
+    eventSchedule: z.enum(['select', 'continuous']).optional(),
+    eventStatus: z.enum(['sold-out', 'cancelled']).optional(),
+    eventSessions: z.array(eventSession).min(1).refine(rows => rows.every((row, index) => {
+      const previous = rows[index - 1];
+      return !previous || previous.date < row.date ||
+        (previous.date === row.date && !!previous.start && !!row.start && previous.start < row.start);
+    }), 'Sessions must be ordered, with unique dates and start times').optional(),
     city: z.string().optional(),
     location: z.string().optional(),
     venue: z.string().optional(),

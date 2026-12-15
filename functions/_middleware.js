@@ -2,6 +2,13 @@ import { json } from './_lib/http.js';
 
 export async function onRequest(context) {
   try {
+    const { method, url } = context.request;
+    const legacy = new URL(url);
+    const match = legacy.pathname.match(/^\/articles\/([a-z0-9_-]+)\/?$/i);
+    if (match && (method === 'GET' || method === 'HEAD')) {
+      legacy.pathname = '/' + match[1] + '/';
+      return Response.redirect(legacy.href, 301);
+    }
     return await context.next();
   } catch (error) {
     const url = new URL(context.request.url);

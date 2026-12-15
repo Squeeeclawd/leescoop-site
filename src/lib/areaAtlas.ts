@@ -27,3 +27,9 @@ export function columnShape(count: number, max: number) {
     top: `M-8 ${-h - 4}l8 -4 8 4 -8 4Z`
   };
 }
+
+// Keep the actual town on each listing while making the island-wide filter inclusive.
+export function areaGroup(name: string) {
+  return /^(?:St\.? James City|Saint James City|Bokeelia|Matlacha(?: Isles)?|Pineland|Pine Island(?: Center)?)$/i.test(name)
+    ? 'Pine Island / Matlacha' : name;
+}

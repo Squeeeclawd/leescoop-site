@@ -17,7 +17,7 @@ const {
   title,
   bodyClass,
   description = site.description,
-  image = '/branding/leescoop-logo.png',
+  image = '/branding/leescoop-social-preview-v3.png',
   imageWidth = 1216,
   imageHeight = 704,
   canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? site.domain).toString(),
@@ -50,9 +50,21 @@ const absoluteImage = image ? new URL(image, Astro.site ?? site.domain).toString
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     {absoluteImage && <meta name="twitter:image" content={absoluteImage} />}
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#123b40" />
+    <meta name="apple-mobile-web-app-title" content="LeeScoop" />
+    <link rel="icon" type="image/svg+xml" href="/branding/app-mark.svg" />
+    <link rel="apple-touch-icon" href="/branding/icon-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    {Astro.url.pathname.startsWith('/admin/') && <meta name="robots" content="noindex" />}
   </head>
   <body class={bodyClass}>
     <slot />
+    {(type === 'article' || ['/', '/community-highlights/', '/today/', '/planner/', '/map/'].includes(Astro.url.pathname)) &&
+      <script is:inline defer src="/scripts/reader-actions.js"></script>}
+    <script>
+      if (import.meta.env.PROD && 'serviceWorker' in navigator && !location.pathname.startsWith('/admin/')) {
+        navigator.serviceWorker.register('/app-worker.js').catch(() => {});
+      }
+    </script>
   </body>
 </html>

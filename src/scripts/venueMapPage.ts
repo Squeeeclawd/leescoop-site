@@ -1,4 +1,5 @@
-import { areaId } from '@/lib/areaAtlas';
+import { sessionDateText, sessionInWindow, type EventSessionData } from '@/lib/eventSessions';
+import { areaGroup, areaId } from '@/lib/areaAtlas';
 import type { MapVenue, openStreetMap } from './venueStreetMap';
 
 const root = document.querySelector<HTMLElement>('.venue-map')!;
@@ -6,9 +7,11 @@ const venues: Map<string, MapVenue> = new Map((JSON.parse(root.dataset.venues!) 
 const form = root.querySelector<HTMLFormElement>('.venue-filters')!;
 const town = form.querySelector<HTMLSelectElement>('[name="area"]')!;
 const month = form.querySelector<HTMLSelectElement>('[name="month"]')!;
+const day = form.querySelector<HTMLInputElement>('[name="day"]')!;
 const free = form.querySelector<HTMLInputElement>('[name="free"]')!;
 const list = root.querySelector<HTMLElement>('#event-list')!;
 const rows = Array.from(list.querySelectorAll<HTMLElement>('[data-event]'));
+const sessions = new Map(rows.map(row => [row, JSON.parse(row.dataset.sessions!) as EventSessionData[]]));
 const place = list.querySelector<HTMLElement>('.selected-place')!;
 const frame = root.querySelector<HTMLElement>('.street-frame')!;
 const status = frame.querySelector<HTMLElement>('.street-status')!;
@@ -21,6 +24,8 @@ function restore() {
   const legacyArea = Array.from(town.options).find(o => '#area-' + areaId(o.value) === url.hash);
   town.value = legacyArea?.value || url.searchParams.get('area') || '';
   month.value = url.searchParams.get('month') || '';
+  day.value = url.searchParams.get('day') || '';
+  if (day.value && day.value.slice(0, 7) !== month.value) month.value = '';
   free.checked = url.searchParams.get('free') === '1';
   selected = url.searchParams.get('venue') || '';
 }
@@ -28,7 +33,7 @@ function restore() {
 function updateUrl() {
   const url = new URL(location.href);
   if (url.hash.startsWith('#area-')) url.hash = '';
-  const filters = { area: town.value, month: month.value, free: free.checked ? '1' : '', venue: selected };
+  const filters = { area: town.value, month: month.value, day: day.value, free: free.checked ? '1' : '', venue: selected };
   for (const [name, value] of Object.entries(filters)) {
     if (value) url.searchParams.set(name, value);
     else url.searchParams.delete(name);
@@ -42,15 +47,27 @@ function render(fit = true) {
   let matches = 0;
   let unpinned = 0;
   nextExpiry = Infinity;
+  const from = day.value || (month.value && month.value + '-01');
+  const through = day.value || (month.value && month.value + '-31');
+  const starts = new Map<HTMLElement, number>();
   const matching = rows.filter(row => {
     const data = row.dataset;
     const cutoff = Number(data.until);
-    if (cutoff && cutoff < now) return false;
+    if (cutoff && cutoff <= now) return false;
     if (cutoff) nextExpiry = Math.min(nextExpiry, cutoff);
-    return (!town.value || data.town === town.value)
-      && (!month.value || data.month === month.value)
+    const next = sessionInWindow(sessions.get(row)!, from, through, now);
+    if (from && !next) return false;
+    if (next) {
+      nextExpiry = Math.min(nextExpiry, next.endsAt);
+      starts.set(row, next.startsAt);
+      row.querySelector('.venue-when')!.textContent = [sessionDateText(next), next.timeLabel].filter(Boolean).join(' · ');
+    }
+    return (!town.value || data.town === town.value || areaGroup(data.town || '') === town.value)
       && (!free.checked || data.free === 'true');
   });
+  const ordered = [...matching].sort((a, b) => (starts.get(a) ?? Infinity) - (starts.get(b) ?? Infinity));
+  const cards = list.querySelector('.venue-cards')!;
+  if (ordered.some((row, index) => cards.children[index] !== row)) cards.prepend(...ordered);
   for (const row of matching) {
     const id = row.dataset.venue;
     if (id && venues.has(id)) counts.set(id, (counts.get(id) || 0) + 1);
@@ -90,11 +107,17 @@ async function start() {
   }
   restore();
   form.hidden = false;
-  form.addEventListener('change', () => { selected = ''; render(); updateUrl(); });
+  form.addEventListener('change', event => {
+    if (event.target === month) day.value = '';
+    if (event.target === day && day.value) month.value = day.value.slice(0, 7);
+    selected = '';
+    render();
+    updateUrl();
+  });
   form.addEventListener('reset', () => requestAnimationFrame(() => { selected = ''; render(); updateUrl(); }));
   place.querySelector('button')!.addEventListener('click', () => choose(''));
   window.addEventListener('popstate', () => { restore(); render(); });
-  const refresh = () => { if (Date.now() > nextExpiry) render(false); };
+  const refresh = () => { if (Date.now() >= nextExpiry) render(false); };
   window.addEventListener('pageshow', refresh);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   window.setInterval(refresh, 60_000);

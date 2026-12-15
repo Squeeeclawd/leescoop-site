@@ -35,6 +35,11 @@ QUALITY_COMMANDS = (
     ("node", "scripts/test_event_discovery.mjs"),
     ("node", "scripts/test_homepage_date_labels.mjs"),
     ("node", "scripts/test_homepage_today_filters.mjs"),
+    ("node", "scripts/test_discovery_frontend_ui.mjs"),
+    ("node", "scripts/test_reader_planner.mjs"),
+    ("node", "scripts/test_venue_map.mjs"),
+    ("node", "scripts/test_event_review.mjs"),
+    ("node", "scripts/test_reader_actions.mjs"),
     ("npm", "run", "quality"),
 )
 
@@ -103,16 +108,12 @@ def workflow_status(state):
                 raise ValueError("no final receipt")
             receipt = load_json(final)
             checkpoint = load_json(state / "checkpoints" / f"{run}.json")
-            proof = load_json(state / "finalizations" / f"{run}.json")
-            verify_final_identity(state, run, checkpoint, proof)
-            if proof.get("receiptHash") != digest(receipt) or proof.get("status") not in ("pushed", "published"):
-                raise ValueError("finalization journal inconsistent")
-            validate_receipt(receipt, checkpoint, proof, run, config, fresh=False)
-            records = selected_records(load_json(state / "ledger.json"), run, checkpoint)
-            if any(r.get("published") is not True or r.get("state") != "published"
-                   or r.get("commit") != receipt["commit"] or r.get("receiptHash") != digest(receipt)
-                   for r in records):
-                raise ValueError("incomplete ledger publication")
+            from publishing_health import archived_receipt
+            if receipt["run"] != run:
+                raise ValueError("receipt run mismatch")
+            summary = archived_receipt(state, receipt, checkpoint, load_json(state / "ledger.json"), datetime.now(NY), config)
+            report["verification"] = summary["verification"]
+            report["journal"] = summary["journal"]
             old = report.get("status")
             error = report.pop("error", None)
             report.update(status="published", commit=receipt["commit"], receiptHash=digest(receipt))
@@ -121,7 +122,7 @@ def workflow_status(state):
             if error:
                 report["priorError"] = error
         except (ValueError, OSError, KeyError, TypeError, AttributeError):
-            if report.get("status") == "published":
+            if final.exists() or report.get("status") == "published":
                 report.update(status="blocked", error="publication proof incomplete or corrupt")
         runs.append(report)
     return {"active": load_json(active_path(state)) if active_path(state).exists() else None, "runs": runs}
@@ -296,6 +297,21 @@ def route_evidence(data, config, tier, now):
         raise ValueError(f"candidate input lacks matching {tier} actual-model job receipt")
     if entry.get("api") and evidence.get("api") != entry["api"]:
         raise ValueError(f"candidate input lacks matching {tier} API receipt")
+    if entry.get("api") == "codex-desktop":
+        if evidence["receipt"] != entry["successfulInferenceReceipt"]:
+            raise ValueError(f"{tier} Codex receipt differs from the configured job")
+        for name in ("report", "observation"):
+            if file_hash(Path(evidence[name + "Path"])) != evidence[name + "Sha256"]:
+                raise ValueError(f"{tier} Codex {name} changed")
+        report = load_json(Path(evidence["reportPath"]))
+        if report["inputSha256"] != evidence["inputSha256"] or file_hash(Path(report["inputPath"])) != evidence["inputSha256"]:
+            raise ValueError(f"{tier} Codex evidence input changed")
+        if tier == "review" and "items" in data:
+            reviewed = load_json(Path(report["inputPath"]))["items"]
+            for item in reviewed:
+                item.update(verified=True, reviewed=True, verifiedAt=report["completedAt"])
+            if not report.get("approved") or reviewed != data["items"]:
+                raise ValueError("candidate items differ from approved Codex input")
     completed = timestamp(evidence.get("completedAt"))
     if not now - timedelta(hours=24) <= completed <= now:
         raise ValueError(f"{tier} job receipt is stale or future-dated")
@@ -329,6 +345,55 @@ def plan(config, day):
     }
 
 
+def verify_observed_date(text, day, last_day):
+    """Match a US civil date or ISO date without mistaking a clock for the day."""
+    names = {calendar.month_name[day.month], calendar.month_abbr[day.month]}
+    if day.month == 9:
+        names.add("Sept")
+    month = "(?:" + "|".join(sorted(names)) + ")"
+    ordinal = rf"0?{day.day}(?:st|nd|rd|th)?(?!\d)"
+    named = rf"\b{month}\.?\s+{ordinal}|(?<!\d){ordinal}\s+{month}\b"
+    numeric = rf"(?<![\d/-])0?{day.month}[/.-]0?{day.day}(?!\d)(?:[/.-](?P<year>\d{{4}}|\d{{2}})\b)?"
+    match = re.search(numeric, text)
+    iso = re.search(rf"(?<!\d){day.isoformat()}(?!\d)", text)
+    if not (iso or match or re.search(named, text, re.I)):
+        raise ValueError("observedDateText does not contain the claimed calendar date")
+    if match and match['year'] and match['year'] not in (str(day.year), str(day.year)[2:]):
+        raise ValueError("observedDateText year does not match claimed date")
+    years = {int(year) for year in re.findall(r"(?<!\d)((?:19|20)\d{2})(?!\d)", text)}
+    if years - {day.year, last_day.year}:
+        raise ValueError("observedDateText year does not match claimed date")
+
+
+def verify_sessions(item, evidence, first_day, last_day):
+    schedule = item.get("eventSchedule")
+    if schedule not in (None, "select", "continuous") or item.get("eventStatus") in ("sold-out", "cancelled"):
+        raise ValueError("unavailable event or unrecognized schedule")
+    sessions = item.get("eventSessions")
+    if sessions is None and evidence.get("observedSessions") is None:
+        if first_day != last_day and not schedule:
+            raise ValueError("multi-day event needs confirmed sessions or explicit eventSchedule")
+        return
+    if not isinstance(sessions, list) or not sessions or sessions != evidence.get("observedSessions"):
+        raise ValueError("event sessions must match observedSessions")
+    previous = None
+    for session in sessions:
+        if not isinstance(session, dict) or set(session) - {"date", "start", "end"}:
+            raise ValueError("unrecognized event session")
+        day = date.fromisoformat(session["date"])
+        if day.isoformat() != session["date"] or not first_day <= day <= last_day:
+            raise ValueError("session outside verified date range")
+        for field in ("start", "end"):
+            if field in session and not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", session[field]):
+                raise ValueError("session time requires local HH:MM")
+        if "end" in session and ("start" not in session or session["start"] == session["end"]):
+            raise ValueError("session end requires a distinct start")
+        key = (day, session.get("start", ""))
+        if previous and key <= previous:
+            raise ValueError("sessions must be unique and ordered")
+        previous = key
+
+
 def verify_event_extraction(item, now):
     evidence = item.get("eventVerification")
     required = ("eventPageUrl", "observedTitle", "observedDateText", "observedStart", "accessedAt", "receipt")
@@ -349,17 +414,21 @@ def verify_event_extraction(item, now):
     claimed_day = claimed.astimezone(NY).date()
     if observed_day != claimed_day:
         raise ValueError("observed event date does not match claimed eventDate")
-    date_text = evidence["observedDateText"].lower()
-    month_tokens = {calendar.month_name[claimed_day.month].lower(), calendar.month_abbr[claimed_day.month].lower()}
-    if not re.search(rf"(?<!\d)0?{claimed_day.day}(?!\d)", date_text) or not any(token in date_text for token in month_tokens):
-        raise ValueError("observedDateText does not contain the claimed calendar date")
+    if len(evidence["observedStart"]) > 10 and len(item["eventDate"]) > 10 and observed != claimed:
+        raise ValueError("observed start time does not match claimed eventDate")
+    claimed_end = claimed_day
     if item.get("eventEndDate"):
         if not evidence.get("observedEnd"):
             raise ValueError("multi-day event requires observedEnd evidence")
-        observed_end = parse_event_value(evidence["observedEnd"], end=True).astimezone(NY).date()
-        claimed_end = parse_event_value(item["eventEndDate"], end=True).astimezone(NY).date()
-        if observed_end != claimed_end:
+        observed_end = parse_event_value(evidence["observedEnd"], end=True)
+        end = parse_event_value(item["eventEndDate"], end=True)
+        claimed_end = end.astimezone(NY).date()
+        if observed_end.astimezone(NY).date() != claimed_end:
             raise ValueError("observed event end does not match claimed eventEndDate")
+        if len(evidence["observedEnd"]) > 10 and len(item["eventEndDate"]) > 10 and observed_end != end:
+            raise ValueError("observed end time does not match claimed eventEndDate")
+    verify_observed_date(evidence["observedDateText"], claimed_day, claimed_end)
+    verify_sessions(item, evidence, claimed_day, claimed_end)
     title_words = set(posts.norm_text(item["title"]).split()) - {"the", "a", "an", "in", "at", "to", "and", "for", "of"}
     observed_words = set(posts.norm_text(evidence["observedTitle"]).split())
     if not title_words or len(title_words & observed_words) < min(2, len(title_words)):
@@ -425,8 +494,11 @@ def validate(item, config, now):
             raise ValueError("ordinary event beyond 180 days")
     elif posts.has_expired_deadline(item, now):
         raise ValueError("expired news deadline")
-    if type(item.get("score")) is not int or not 9 <= item["score"] <= 14:
-        raise ValueError("quality score must be 9..14; never fill quotas")
+
+
+def editorial_rank(item):
+    score = item.get("score")
+    return score if type(score) is int and 0 <= score <= 14 else 0
 
 
 def keys(item):
@@ -532,7 +604,7 @@ def evaluate(items, config, now, root, ledger, counts=None):
             accepted.append(item)
         except (ValueError, KeyError, TypeError) as exc:
             rejected.append({"slug": item.get("slug") if isinstance(item, dict) else None, "reason": str(exc)})
-    accepted.sort(key=lambda item: (item["kind"] != "event", 0 if item["kind"] == "event" and parse_event_value(item["eventDate"]) <= now + timedelta(days=14) else 1, -item["score"], item["slug"]))
+    accepted.sort(key=lambda item: (item["kind"] != "event", 0 if item["kind"] == "event" and parse_event_value(item["eventDate"]) <= now + timedelta(days=14) else 1, -editorial_rank(item), item["slug"]))
     publication_policy(config)
     # Review owns editorial diversity; neither goals nor historical counts cap release.
     selected = accepted
@@ -673,7 +745,7 @@ def prepare_or_gate(args, config, now, command):
     counts = daily_counts(args.state, ledger, day, args.run)
     selected, rejected, assets = evaluate(data["items"], config, now, ROOT, ledger, counts)
     routes = {"routine": routine, "review": review}
-    checkpoint = {**checkpoint_value(fingerprint, selected, assets, routes), "day": day}
+    checkpoint = {**checkpoint_value(fingerprint, selected, assets, routes), "day": day, "keyVersion": 2}
     checkpoint_file = args.state / "checkpoints" / f"{args.run}.json"
     if command == "prepare":
         if checkpoint_file.exists() and load_json(checkpoint_file) != checkpoint:
@@ -713,10 +785,7 @@ def bound_checkpoint(args, active):
     checkpoint = load_json(args.state / "checkpoints" / f"{args.run}.json")
     if digest(checkpoint) != active.get("checkpointHash"):
         raise ValueError("checkpoint changed after gate")
-    for item in checkpoint["selected"]:
-        path = args.release_root / "public" / item["coverImage"].lstrip("/")
-        if path.is_symlink() or file_hash(path) != checkpoint["assets"][item["slug"]]:
-            raise ValueError("cover changed after gate")
+    verify_checkpoint_assets(checkpoint, args.release_root)
     return checkpoint
 
 
@@ -744,7 +813,6 @@ def materialize(args):
         raise ValueError("input no longer matches checkpoint")
     if release_head(args.release_root) != active["releaseHead"]:
         raise ValueError("release checkout HEAD changed since prepare")
-    verify_checkpoint_assets(checkpoint, args.release_root)
     articles, covers = selected_paths(checkpoint)
     dirty = status_paths(args.release_root)
     if not dirty <= covers | articles:
@@ -854,6 +922,28 @@ def commit_release(args):
     return {"run": args.run, "status": "committed", "commit": commit, "paths": sorted(staged)}
 
 
+def revalidate_overnight(args, config, active, now):
+    """Recheck the original, unpushed commit without changing its reservation day."""
+    if (not active.get("commitTree") or status_paths(args.release_root)
+            or release_head(args.release_root) != active["commit"]
+            or git(args.release_root, "rev-parse", "HEAD^") != active["releaseHead"]
+            or git(args.release_root, "rev-parse", "HEAD^{tree}") != active["commitTree"]):
+        raise ValueError("overnight recovery requires the original clean commit and parent")
+    checkpoint, manifest = verify_materialization(args, active)
+    verify_final_identity(args.state, args.run, checkpoint, active)
+    quality = load_json(args.state / "quality" / f"{args.run}.json")
+    if quality.get("status") != "passed" or quality.get("manifestHash") != digest(manifest):
+        raise ValueError("overnight recovery requires original passing quality evidence")
+    for tier in ("routine", "review"):
+        route_evidence({"workflowEvidence": checkpoint["routes"]}, config, tier, now)
+    for item in checkpoint["selected"]:
+        validate(item, config, now)
+        if cover(item, args.release_root, config, now) != checkpoint["assets"][item["slug"]]:
+            raise ValueError("overnight cover changed")
+    active["revalidatedAt"] = now.isoformat()
+    save(active_path(args.state), active)
+
+
 def push_release(args, config):
     active = require_release(args.state, args.run)
     if active.get("status") not in ("committed", "pushed") or not active.get("commit"):
@@ -870,8 +960,13 @@ def push_release(args, config):
         return {"run": args.run, "status": "pushed", "commit": active["commit"], "published": False, "recovered": True}
     if not remote_before or remote_before[0] != active["releaseHead"]:
         raise ValueError("remote production branch moved since prepare; rebuild from current base")
-    if active.get("day") != str(datetime.now(NY).date()):
-        raise ValueError("release crossed America/New_York midnight; refusing push")
+    now = datetime.now(NY)
+    if active.get("day") != str(now.date()):
+        if not getattr(args, "revalidate_overnight", False):
+            raise ValueError("release crossed America/New_York midnight; use --revalidate-overnight")
+        revalidate_overnight(args, config, active, now)
+        if git(args.release_root, "ls-remote", "--heads", args.remote, f"refs/heads/{args.branch}").split() != remote_before:
+            raise ValueError("remote production branch moved during recovery")
     subprocess.run(["git", "push", args.remote, f"{active['commit']}:{args.branch}"], cwd=args.release_root, check=True)
     remote_after = git(args.release_root, "ls-remote", "--heads", args.remote, f"refs/heads/{args.branch}").split()
     if not remote_after or remote_after[0] != active["commit"]:
@@ -1007,6 +1102,7 @@ def parser():
     quality_parser = sub.add_parser("quality"); quality_parser.add_argument("--run", required=True); quality_parser.add_argument("--release-root", required=True, type=Path)
     commit_parser = sub.add_parser("commit"); commit_parser.add_argument("--run", required=True); commit_parser.add_argument("--release-root", required=True, type=Path); commit_parser.add_argument("--message", required=True)
     push_parser = sub.add_parser("push"); push_parser.add_argument("--run", required=True); push_parser.add_argument("--release-root", required=True, type=Path); push_parser.add_argument("--remote", default="origin"); push_parser.add_argument("--branch", default="main")
+    push_parser.add_argument("--revalidate-overnight", action="store_true", help="Recheck an unchanged unpushed release that crossed midnight")
     final_parser = sub.add_parser("finalize"); final_parser.add_argument("--run", required=True); final_parser.add_argument("--receipt", required=True, type=Path)
     abort_parser = sub.add_parser("abort"); abort_parser.add_argument("--run", required=True); abort_parser.add_argument("--reason", required=True)
     return p

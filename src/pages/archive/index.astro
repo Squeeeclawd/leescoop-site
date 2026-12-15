@@ -17,6 +17,10 @@ const thisMonth = months.find(month => month.key === currentMonth);
   <main class="wrap page-shell archive-shell">
     <header class="archive-heading">
       <h1>The local archive</h1>
+      <nav class="archive-switch" aria-label="Archive view">
+        <a href="/archive/" data-all aria-current="page">All listings</a>
+        <a href="/archive/?kind=news" data-news>News archive</a>
+      </nav>
       <p>Browse Lee County events by their start date and local news by the date it was published.</p>
       {thisMonth && <a class="archive-current" href={archivePath(currentMonth)}>Browse {thisMonth.label} →</a>}
     </header>
@@ -25,11 +29,11 @@ const thisMonth = months.find(month => month.key === currentMonth);
       <section class="archive-year">
         <h2>{year === 'undated' ? 'Without a date' : year}</h2>
         <ul class="archive-months">
-          {months.filter(month => month.key.startsWith(year)).map(month => <li>
+          {months.filter(month => month.key.startsWith(year)).map(month => <li data-month-news={month.news}>
             <a class="archive-month-link" href={archivePath(month.key)}>{month.label}</a>
             <div class="archive-month-kinds">
               {month.events > 0 && <a href={archivePath(month.key, 'events')} aria-label={month.label + ', ' + month.events + ' events'}>{month.events} {month.events === 1 ? 'event' : 'events'}</a>}
-              {month.news > 0 && <a href={archivePath(month.key, 'news')} aria-label={month.label + ', ' + month.news + ' news stories'}>{month.news} {month.news === 1 ? 'story' : 'stories'}</a>}
+              {month.news > 0 && <a data-news-link href={archivePath(month.key, 'news')} aria-label={month.label + ', ' + month.news + ' news stories'}>{month.news} {month.news === 1 ? 'story' : 'stories'}</a>}
             </div>
           </li>)}
         </ul>
@@ -38,3 +42,22 @@ const thisMonth = months.find(month => month.key === currentMonth);
   </main>
   <Footer />
 </SubpageLayout>
+
+<script>
+  if (new URLSearchParams(location.search).get('kind') === 'news') {
+    document.querySelector('h1')!.textContent = 'News archive';
+    document.querySelector('[data-all]')?.removeAttribute('aria-current');
+    document.querySelector('[data-news]')?.setAttribute('aria-current','page');
+    document.querySelector('.archive-current')?.remove();
+    document.querySelector('.archive-heading p')!.textContent = 'Local reporting by month of publication.';
+    for (const item of document.querySelectorAll<HTMLElement>('[data-month-news]')) {
+      const news = item.querySelector<HTMLAnchorElement>('[data-news-link]');
+      if (!news) item.remove();
+      else {
+        item.querySelector<HTMLAnchorElement>('.archive-month-link')!.href = news.href;
+        item.querySelector('.archive-month-kinds a:not([data-news-link])')?.remove();
+      }
+    }
+    for (const year of document.querySelectorAll('.archive-year')) if (!year.querySelector('li')) year.remove();
+  }
+</script>

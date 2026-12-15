@@ -10,4 +10,6 @@ This command does not repair state, contact sources, use models, or trigger publ
 
 The observed nested discovery report format (`run` plus `sourceAccess`) is recognized only when its source journal is inside canonical state, hash-matched, run-matched, dated consistently, and within per-run/per-host pacing limits. Unknown archived report shapes are not fresh evidence; an unrecognized current canonical report is actionable.
 
-Routine/review report actual models, and API when configured, are compared against `routes.routine.model` / `routes.review.model` and optional `api` in the default source config (or `--config`). This is a shape/model-consistency check, not successful-inference proof. A changed route can mark older reports mismatched; retain those records and produce fresh reports instead of rewriting their model fields.
+Health and workflow status use one historical receipt validator. It checks dated journals and ledger keys and distinguishes pre-journal evidence. Original records are never rewritten. Version 1 can match the older treatment of curly apostrophes in title keys. Version 2 requires the current exact keys.
+
+Current review and discovery reports must match the selected route and API. Older report mismatches appear under `historicalFindings`. When a historical report identifies a saved run config, that config supplies its expected route. A verified direct publish appears in `directCodexRuns` and does not satisfy the separate scheduled-report deadlines. A stale scheduled job cannot justify republishing an existing item.

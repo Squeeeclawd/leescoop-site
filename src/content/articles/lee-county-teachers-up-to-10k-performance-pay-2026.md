@@ -11,7 +11,7 @@ tags:
   - education
   - teacher-pay
   - lee-county
-excerpt: Lee County schools are pushing more money into teacher paychecks as part of a performance-focused plan.
+excerpt: The school district tied the proposed teacher payments to student performance goals.
 author: LeeScoop
 contentKind: news
 sourceType: news
@@ -25,7 +25,7 @@ coverImage: /covers/lee-county-teachers-up-to-10k-performance-pay-2026.png
 ---
 ## What happened?
 
-WINK reported that the School District of Lee County is offering teachers up to $10,000 to help raise student performance. The move gives the story clear money, policy, and classroom-impact stakes instead of feeling like soft school-board filler.
+WINK reported that the School District of Lee County is offering teachers up to $10,000 to help raise student performance.
 
 ## Why it matters
 

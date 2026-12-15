@@ -65,7 +65,7 @@ class WorkflowTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             w.validate(dict(self.item, eventDate="2026-09-17", eventVerification=past_evidence), self.config, self.now)
         multi_evidence = dict(past_evidence, observedEnd="2026-09-20")
-        w.validate(dict(self.item, eventDate="2026-09-17", eventEndDate="2026-09-20", eventVerification=multi_evidence), self.config, self.now)
+        w.validate(dict(self.item, eventDate="2026-09-17", eventEndDate="2026-09-20", eventSchedule="continuous", eventVerification=multi_evidence), self.config, self.now)
         self.assertEqual(w.event_cutoff(dict(self.item, eventDate="2026-09-18")).hour, 23)
         self.assertEqual(w.event_cutoff(self.item), datetime.fromisoformat("2026-09-19T12:00:00-04:00"))
 
@@ -261,7 +261,7 @@ class WorkflowTests(unittest.TestCase):
             w.save(state / "active-release.json", {"run": "run", "inputHash": input_hash, "releaseHead": "head", "checkpointHash": w.digest(checkpoint), "status": "gated"})
             source = base / "input.json"; source.write_text("{}")
             args = SimpleNamespace(state=state, run="run", input=source, release_root=root, dry_run=True)
-            with patch.object(w, "bound_checkpoint", return_value=checkpoint), patch.object(w, "release_head", return_value="head"), patch.object(w, "status_paths", return_value=set()):
+            with patch.object(w, "release_head", return_value="head"), patch.object(w, "status_paths", return_value=set()):
                 result = w.materialize(args)
                 self.assertEqual(result["status"], "dry_run")
                 self.assertFalse((root / "src/content/articles/fixture-only.md").exists())
@@ -476,9 +476,17 @@ class WorkflowTests(unittest.TestCase):
                 if path == state / "active-release.json" and value.get("status") == "pushed":
                     raise OSError("fixture crash after git push")
                 real_save(path, value)
-            active = w.load_json(w.active_path(state)); active["day"] = str(datetime.now(w.NY).date()); w.save(w.active_path(state), active)
-            with patch.object(w, "save", side_effect=interrupted_push_save), self.assertRaises(OSError):
-                w.push_release(args, self.config)
+            args.revalidate_overnight = True
+            tomorrow = self.now + timedelta(hours=11)
+            with patch.object(w, "datetime", wraps=datetime) as clock:
+                clock.now.return_value = tomorrow
+                with self.assertRaisesRegex(ValueError, "expired"):
+                    w.push_release(args, self.config)
+                for tier in ("routine", "review"):
+                    self.config["routes"][tier]["expiresAt"] = (self.now + timedelta(hours=24)).isoformat()
+                with patch.object(w, "save", side_effect=interrupted_push_save), self.assertRaises(OSError):
+                    w.push_release(args, self.config)
+            self.assertEqual(w.load_json(w.active_path(state))["day"], str(self.now.date()))
             self.assertTrue(w.push_release(args, self.config)["recovered"])
             self.assertFalse(next(iter(w.load_json(state / "ledger.json").values()))["published"])
             commit = committed["commit"]
@@ -607,6 +615,31 @@ class WorkflowTests(unittest.TestCase):
 
     def test_empty_pool_noop(self):
         self.assertEqual(w.evaluate([], self.config, self.now, w.ROOT, {}), ([], [], {}))
+
+    def test_numeric_date_advisory_score_and_exact_times(self):
+        for text in ("9/19/2026", "2026-09-19", "Sep. 19th, 2026", "19 September 2026"):
+            evidence = dict(self.item["eventVerification"], observedDateText=text)
+            item = dict(self.item, eventVerification=evidence, score=1)
+            w.validate(item, self.config, self.now)
+            item.pop("score")
+            w.validate(item, self.config, self.now)
+            with self.assertRaisesRegex(ValueError, "start time"):
+                w.validate(dict(item, eventDate="2026-09-19T04:13:00-04:00"), self.config, self.now)
+        for text in ("09/19/2025", "September 19, 2025", "September 18 at 19:00", "Calendar"):
+            evidence = dict(self.item["eventVerification"], observedDateText=text)
+            with self.assertRaises(ValueError):
+                w.validate(dict(self.item, eventVerification=evidence), self.config, self.now)
+
+    def test_session_dates_must_be_observed_and_ordered(self):
+        rows = [{"date": "2026-09-19", "start": "10:00"}, {"date": "2026-09-21"}]
+        evidence = dict(self.item["eventVerification"], observedEnd="2026-09-21", observedSessions=rows)
+        item = dict(self.item, eventEndDate="2026-09-21", eventVerification=evidence, eventSessions=rows)
+        w.validate(item, self.config, self.now)
+        for bad in (rows[::-1], rows * 2, [{"date": "2026-09-22"}], [{"date": "2026-09-19", "end": "13:30"}]):
+            with self.assertRaises(ValueError):
+                w.validate(dict(item, eventSessions=bad, eventVerification=dict(evidence, observedSessions=bad)), self.config, self.now)
+        with self.assertRaisesRegex(ValueError, "match observed"):
+            w.validate(dict(item, eventSessions=rows[:1]), self.config, self.now)
 
 
 if __name__ == "__main__":

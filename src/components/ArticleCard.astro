@@ -1,4 +1,5 @@
 ---
+import ResponsiveCover from './ResponsiveCover.astro';
 import type { CollectionEntry } from 'astro:content';
 import { articlePath } from '@/lib/content';
 
@@ -14,7 +15,7 @@ const dateParts = displayDate
 ---
 <article class="article-card panel">
   <a class="card-link" href={articlePath(article)} aria-label={article.data.title}>
-    {article.data.coverImage && <img class="cover-image card-cover" src={article.data.coverImage} alt={`${article.data.title} cover image`} loading="lazy" decoding="async" />}
+    {article.data.coverImage && <ResponsiveCover class="cover-image card-cover" src={article.data.coverImage} alt={`${article.data.title} cover image`} loading="lazy" decoding="async" />}
     <div class="card-topline">
       <span class="event-date-badge compact"><span>{dateParts[0]}</span><strong>{dateParts[1] ?? ''}</strong></span>
       <span class="meta-pill">{article.data.category}</span>

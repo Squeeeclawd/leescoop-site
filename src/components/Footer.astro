@@ -1,5 +1,6 @@
 ---
 import { site } from '@/data/site';
+import ResponsiveCover from '@/components/ResponsiveCover.astro';
 
 interface Props {
   tags?: [string, number][];
@@ -25,12 +26,17 @@ const { tags = [] } = Astro.props;
     </div>
     <div class="footer-status-block">
       <a class="footer-logo-link" href="/" aria-label="LeeScoop home">
-        <img class="footer-logo" src="/branding/leescoop-logo.png" alt="LeeScoop logo" loading="lazy" decoding="async" />
+        <ResponsiveCover class="footer-logo" width={1138} height={371} sizes="150px" src="/branding/leescoop-logo.png" alt="LeeScoop logo" loading="lazy" />
       </a>
       <p class="footer-signoff">Local events and source-linked news from Lee County, Florida.</p>
     </div>
   </div>
   <div class="wrap footer-contact">
-    <p><a href="/about/">About LeeScoop</a> · Contact: <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a></p>
+    <p><a href="/about/">About LeeScoop</a> · <a href="/community-highlights/">Fort Myers this weekend</a> · <a href="/app/">Install LeeScoop</a> · <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a></p>
   </div>
 </footer>
+<style>
+  .site-footer .section-eyebrow, .site-footer .footer-tag span, .site-footer .footer-contact a:hover { color: #8bd2de; }
+  .site-footer .footer-contact a { display: inline-flex; align-items: center; min-height: 44px; }
+  .site-footer a:focus-visible { outline: 3px solid #f28b42; outline-offset: 3px; }
+</style>

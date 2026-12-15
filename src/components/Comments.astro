@@ -13,8 +13,9 @@ const { articleSlug } = Astro.props;
     </div>
     <p class="comments-count" data-comments-count>Loading…</p>
   </div>
-  <p class="comments-note">Share a local tip, correction, or question. Comments post immediately; email is optional.</p>
+  <p class="comments-note">Share a local tip, correction, or question. Log in or choose a username to post. Email is optional.</p>
   <div class="comments-status" data-comments-status role="status" aria-live="polite">Loading comments…</div>
+  <noscript><p>Enable JavaScript to read and post comments.</p><style is:inline>.comments-count, .comments-status { display: none; }</style></noscript>
   <div class="comments-list" data-comments-list></div>
 
   <div class="comments-auth" data-comments-auth hidden>
@@ -24,12 +25,12 @@ const { articleSlug } = Astro.props;
     </div>
 
     <div class="comments-guest-box" data-guest-box hidden>
-      <div class="comments-auth-switch" role="tablist" aria-label="Comment account options">
-        <button class="comments-auth-tab" type="button" data-auth-switch="login" aria-pressed="true">Log in</button>
-        <button class="comments-auth-tab" type="button" data-auth-switch="signup" aria-pressed="false">Create username</button>
+      <div class="comments-auth-switch" role="group" aria-label="Comment account options">
+        <button class="comments-auth-tab" type="button" aria-controls="comments-login" data-auth-switch="login" aria-pressed="true">Log in</button>
+        <button class="comments-auth-tab" type="button" aria-controls="comments-signup" data-auth-switch="signup" aria-pressed="false">Create username</button>
       </div>
 
-      <div class="comments-auth-card" data-auth-panel="login">
+      <div class="comments-auth-card" id="comments-login" data-auth-panel="login">
         <form class="comments-form comments-login-form" data-login-form>
           <h3>Log in</h3>
           <label>
@@ -44,7 +45,7 @@ const { articleSlug } = Astro.props;
         </form>
       </div>
 
-      <div class="comments-auth-card" data-auth-panel="signup" hidden>
+      <div class="comments-auth-card" id="comments-signup" data-auth-panel="signup" hidden>
         <form class="comments-form comments-signup-form" data-signup-form>
           <h3>Create a username</h3>
           <label>
@@ -78,3 +79,9 @@ const { articleSlug } = Astro.props;
   </form>
 </section>
 <script is:inline type="module" src="/scripts/comments.js"></script>
+
+<style>
+  .comments-panel :is(button, input) { min-height: 44px; }
+  .comments-panel :is(input, textarea) { font-size: 1rem; }
+  .comments-panel :is(input, textarea, button):focus-visible { outline: 3px solid #f28b42; outline-offset: 3px; }
+</style>

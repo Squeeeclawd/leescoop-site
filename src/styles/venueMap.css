@@ -7,8 +7,8 @@
 .venue-map :is(.venue-heading a,.jump-list,.venue-directions,.selected-directions) { color: #225e54; font-size: .87rem; text-underline-offset: 3px; text-decoration: underline; }
 .venue-filters { display: flex; align-items: end; gap: 12px 22px; flex-wrap: wrap; padding: 14px 0; border-bottom: 1px solid var(--rule); }
 .venue-filters label { display: grid; gap: 4px; font-size: .81rem; font-weight: 700; color: var(--ink); }
-.venue-filters select,.venue-reset,.clear-place { border: 1px solid #9bae9f; background: #fffdf6; border-radius: 3px; min-height: 40px; padding: 7px 12px; font: inherit; color: var(--ink); }
-.venue-filters select { font-size: .92rem; }
+.venue-filters select,.venue-filters input[type="date"],.venue-reset,.clear-place { border: 1px solid #9bae9f; background: #fffdf6; border-radius: 3px; min-height: 40px; padding: 7px 12px; font: inherit; color: var(--ink); }
+.venue-filters select,.venue-filters input[type="date"] { font-size: .92rem; min-width: 0; }
 .venue-filters .venue-check { display: flex; min-height: 40px; align-items: center; font-size: .9rem; gap: 8px; }
 .venue-check input { width: 18px; height: 18px; accent-color: #285f52; }
 .venue-reset,.clear-place { font-size: .84rem; cursor: pointer; }
@@ -50,11 +50,22 @@
   #street-map { height: clamp(245px,39vh,360px); }
   .venue-filters { gap: 7px 12px; }
   .venue-filters label:not(.venue-check) { flex: 1 1 110px; }
-  .venue-filters select { width: 100%; }
+  .venue-filters select,.venue-filters input[type="date"] { width: 100%; }
   .jump-list { margin-left: 0; }
 }
 @media print {
   .venue-map :is(.venue-filters,.street-frame,.venue-heading a,.clear-place) { display: none; }
   .venue-layout { display: block; }
   .venue-cards li { break-inside: avoid; }
+}
+
+.venue-heading nav { display: flex; flex-wrap: wrap; gap: .6rem 1.25rem; }
+.venue-map .venue-cards .venue-stop { margin: .25rem 0; }
+.venue-map .venue-cards .venue-stop a,
+.venue-map .venue-cards .venue-stop a:visited {
+  color: #174c42;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  font-size: .9rem;
+  font-weight: 650;
 }

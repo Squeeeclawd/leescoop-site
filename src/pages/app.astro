@@ -1,0 +1,54 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import '@/styles/discovery.css';
+---
+<BaseLayout title="Install LeeScoop on your phone" description="Keep Lee County events, the Fort Myers weekend guide and your planner on your home screen.">
+  <div class="discovery-shell">
+    <Header />
+    <main class="wrap install">
+      <div class="lead">
+        <img src="/branding/icon-192.png" width="100" height="100" alt="" />
+        <div>
+          <h1>LeeScoop on your <em>home screen.</em></h1>
+          <p>Open the weekend guide, find a venue and save a plan in a tap. No account needed.</p>
+          <button type="button" hidden id="install">Install LeeScoop</button>
+          <p role="status" id="install-status"></p>
+        </div>
+      </div>
+      <div class="methods">
+        <section><h2>iPhone or iPad</h2><p>Open this page in Safari. Tap Share, then <strong>Add to Home Screen</strong>. If prompted, turn on Open as Web App and tap Add.</p></section>
+        <section><h2>Android</h2><p>Open this page in Chrome. Tap the three-dot menu, then <strong>Add to Home screen</strong> or <strong>Install app</strong>. Confirm the prompt.</p></section>
+      </div>
+      <p>Reading in Reddit? Use its menu to open LeeScoop in your regular browser first. Saved plans stay in the browser or app where you saved them. Download a date to your calendar to keep it across devices.</p>
+      <p>Connect to the internet to check schedules and the latest availability.</p>
+      <nav><a href="/community-highlights/">Fort Myers this weekend ↗</a> <a href="/planner/">My planner ↗</a></nav>
+    </main>
+    <Footer />
+  </div>
+</BaseLayout>
+<script>
+  const install = document.querySelector<HTMLButtonElement>('#install')!;
+  const status = document.querySelector<HTMLElement>('#install-status')!;
+  const done = () => { install.hidden = true; status.textContent = 'LeeScoop is installed. Open it from your home screen.'; };
+  if (matchMedia('(display-mode: standalone)').matches) done();
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    const prompt = e as Event & {prompt():Promise<void>};
+    install.hidden = false;
+    install.onclick = async () => { install.hidden = true; await prompt.prompt(); };
+  });
+  window.addEventListener('appinstalled', done);
+</script>
+<style>
+.install { max-width: 800px; margin: clamp(2rem,7vw,5rem) auto; line-height: 1.6; color:#123b40 }
+.install .lead,.methods,nav { display:flex; flex-wrap:wrap; gap:1.4rem; align-items:flex-start }
+.lead div { flex:1 1 290px } img { border-radius: 24%; border:1px solid #d3d8c8 }
+.install h1,.install h2 { font:500 clamp(2.3rem,5vw,3.9rem)/1.05 Georgia,serif; letter-spacing:-.045em; margin:0 }
+.install h2 { font-size:1.7rem } em { color:#a3381b }
+.methods { border-block:1px solid #b5c6bb; margin:1.2rem 0; padding-block:1.6rem }
+.methods section { flex:1 1 235px } .methods p {margin-bottom:0}
+button { font:700 1rem system-ui; background:#123b40; color:white; border:none; border-radius:2rem; padding:.85rem 1.35rem; cursor:pointer }
+nav a { display:inline-flex; padding-block:.7rem; text-decoration:underline; text-underline-offset:4px; color:#135861; font-weight:700 }
+</style>

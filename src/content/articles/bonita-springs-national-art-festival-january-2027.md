@@ -17,6 +17,9 @@ sourceType: official
 contentType: brief
 eventDate: 2027-01-09T10:00:00-05:00
 eventEndDate: 2027-01-10T16:00:00-05:00
+eventSessions:
+  - {"date": "2027-01-09", "start": "10:00", "end": "17:00"}
+  - {"date": "2027-01-10", "start": "10:00", "end": "16:00"}
 eventTime: Saturday 10 a.m.–5 p.m. and Sunday 10 a.m.–4 p.m.
 city: Bonita Springs
 location: Bonita Springs
