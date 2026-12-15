@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 from zoneinfo import ZoneInfo
+from publishing_deployment_proof import validate_deployment_timing
 
 NY = ZoneInfo('America/New_York')
 
@@ -40,7 +41,7 @@ def receipt_summary(receipt, checkpoint, ledger, now):
     require(match is not None, 'missing deployment identity')
     deployment, check = match.groups()
     require(proof['provider'] == 'cloudflare-pages' and proof['deploymentId'] == deployment and str(proof['githubCheckRunId']) == check and proof['headSha'] == commit and proof['conclusion'] == 'success', 'deployment mismatch')
-    require(timedelta(0) <= checked - timestamp(proof['completedAt']) <= timedelta(hours=24), 'deployment time mismatch')
+    deployment_verification = validate_deployment_timing(receipt)
     require(proof['detailsUrl'] == f'https://github.com/Squeeeclawd/leescoop-site/runs/{check}' and proof['previewUrl'] == f'https://{deployment.split("-")[0]}.leescoop-site.pages.dev', 'deployment URLs mismatch')
     selected = checkpoint['selected']
     articles = receipt['articles']
@@ -61,7 +62,7 @@ def receipt_summary(receipt, checkpoint, ledger, now):
         require(article['title'] == item['title'] and article['sourceUrl'].rstrip('/') == item['sourceUrl'].rstrip('/') and article['coverSha256'] == checkpoint['assets'][item['slug']], 'checkpoint evidence mismatch')
     legacy = 'checkpointHash' not in receipt
     require(legacy or receipt['checkpointHash'] == digest(checkpoint), 'checkpoint hash mismatch')
-    return {'run': run, 'commit': commit, 'checkedAt': checked.isoformat(), 'contentCount': len(articles), 'contentDates': sorted({item['date'] for item in selected}), 'verification': 'legacy_ledger_hash_matched_checkpoint_unbound' if legacy else 'complete_checkpoint_and_ledger_bound', 'timedUnattendedPublication': 'unproven'}
+    return {'run': run, 'commit': commit, 'checkedAt': checked.isoformat(), 'contentCount': len(articles), 'contentDates': sorted({item['date'] for item in selected}), 'verification': 'legacy_ledger_hash_matched_checkpoint_unbound' if legacy else 'complete_checkpoint_and_ledger_bound', 'deploymentVerification': deployment_verification, 'timedUnattendedPublication': 'unproven'}
 
 
 def discovery_shape(value, state, config):

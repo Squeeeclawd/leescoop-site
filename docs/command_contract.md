@@ -115,6 +115,32 @@ python3 scripts/publishing_workflow.py --state "$LEESCOOP_STATE" status
 
 `finalize` checks exact run/commit/deployment identity, including a successful Cloudflare Pages GitHub check run whose head SHA is the release commit; a `cf-ray` request identifier is not deployment proof. It also checks canonical public URLs, fresh parent verification, the exact selected slug set, title/source link and live cover hash/decode proof. Only then does it atomically mark ledger records published and release the global lease.
 
+### Recovering a late production check
+
+The ordinary receipt requires verification within 24 hours of deployment. If the
+production branch still points to the pushed commit after that window, a parent
+verifier can explicitly request `delayed-current-production-v1` in
+`deploymentVerificationMode`. Keep the original Cloudflare completion time and
+the actual time of the new live checks. The existing receipt freshness and
+checkpoint, ledger, source, title, and decoded artwork requirements still apply.
+
+Read the GitHub main ref immediately before and after the live checks. Between
+those reads, fetch the commit's GitHub check runs and every selected article
+and cover. Both main reads must identify the pushed commit. Save the original
+UTF-8 GitHub responses in order in `verificationEvidence.githubResponseBodies`,
+plus the two `productionBranchChecks`, Cloudflare check summary, and timestamped
+HTTP request records with status, original and final URL, MIME type, byte length
+and SHA-256. Include `htmlSha256` and `coverSha256` on each article. The validator
+checks the response bodies against the recorded hashes, the successful Cloudflare
+check against the original completion time and deployment ID, and the page and
+cover responses against the two main reads. Collect all evidence in one session
+of at most 30 minutes. The collector remains responsible for HTTPS provenance.
+
+Run the standard `finalize` and `status` commands with this evidence. If main
+has moved or the evidence is incomplete, leave the original release open for
+investigation. Never move the branch back, edit a timestamp, or remove a lease
+to recover a late check.
+
 Before commit only, a deliberately stopped run may be released with:
 
 ```bash

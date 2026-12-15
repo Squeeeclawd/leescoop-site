@@ -21,6 +21,7 @@ from zoneinfo import ZoneInfo
 
 sys.dont_write_bytecode = True
 import leescoop_posts as posts
+from publishing_deployment_proof import validate_deployment_timing
 
 ROOT = Path(__file__).resolve().parents[1]
 NY = ZoneInfo("America/New_York")
@@ -943,9 +944,7 @@ def validate_receipt(receipt, checkpoint, active, run, config, *, fresh=True):
         or deployment_proof.get("conclusion") != "success"
     ):
         raise ValueError("deployment proof does not identify a successful Cloudflare Pages build of the release commit")
-    completed = timestamp(deployment_proof.get("completedAt"))
-    if completed > checked or checked - completed > timedelta(hours=24):
-        raise ValueError("deployment proof completion time is inconsistent with live verification")
+    validate_deployment_timing(receipt)
     details_url = public_https_url(deployment_proof.get("detailsUrl"), "deployment details URL")
     preview_url = public_https_url(deployment_proof.get("previewUrl"), "deployment preview URL")
     if (
