@@ -21,6 +21,7 @@ from zoneinfo import ZoneInfo
 
 sys.dont_write_bytecode = True
 import leescoop_posts as posts
+import publishing_native_art as native_art
 from publishing_deployment_proof import validate_deployment_timing
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -527,6 +528,20 @@ def tracked_pristine(path, root):
     return shown.returncode == 0 and hashlib.sha256(shown.stdout).hexdigest() == file_hash(path)
 
 
+def is_native(item):
+    proof = item.get("imageEvidence")
+    return item.get("coverOrigin") == "generated" and isinstance(proof, dict) and proof.get("api") == native_art.API
+
+
+def generated_cover(item, root, config, now):
+    if is_native(item):
+        native_art.verify(item, root, config, now)
+    else:
+        route(config, "image", now)
+        if not (item.get("imageTaskId") or item.get("imageReceiptId")) or not item.get("imageEvidence"):
+            raise ValueError("generated cover needs completed OAuth task evidence")
+
+
 def cover(item, root, config, now):
     value = item.get("coverImage", "")
     if not re.fullmatch(r"/covers/[a-z0-9][a-z0-9._-]*", value):
@@ -543,9 +558,7 @@ def cover(item, root, config, now):
     origin = item.get("coverOrigin")
     if item["kind"] == "event":
         if origin == "generated":
-            route(config, "image", now)
-            if not (item.get("imageTaskId") or item.get("imageReceiptId")) or not item.get("imageEvidence"):
-                raise ValueError("generated event cover needs completed OAuth task evidence")
+            generated_cover(item, root, config, now)
         elif origin == "existing":
             if item.get("coverReviewed") is not True or not item.get("coverPreservationEvidence") or not tracked_pristine(path, root):
                 raise ValueError("existing event cover must be reviewed, evidenced, and unchanged from HEAD")
@@ -555,9 +568,7 @@ def cover(item, root, config, now):
         if origin == "generated":
             if config["publication"].get("newsArtPolicy") != "source-first-automatic-illustration-fallback":
                 raise ValueError("automatic news illustration fallback is not configured")
-            route(config, "image", now)
-            if not (item.get("imageTaskId") or item.get("imageReceiptId")) or not item.get("imageEvidence"):
-                raise ValueError("generated news cover needs completed OAuth task evidence")
+            generated_cover(item, root, config, now)
             if item.get("coverReviewed") is not True or not item.get("sourceImageFallbackReason"):
                 raise ValueError("generated news cover requires visual review and source-image fallback reason")
             disclosure = str(item.get("coverDisclosure", "")).lower()
@@ -609,6 +620,13 @@ def evaluate(items, config, now, root, ledger, counts=None):
     # Review owns editorial diversity; neither goals nor historical counts cap release.
     selected = accepted
     assets = {item["slug"]: cover(item, root, config, now) for item in selected}
+    used = {v.get("nativeArtSha256") for v in ledger.values() if v.get("published")}
+    for item in selected:
+        if is_native(item):
+            original = item["imageEvidence"]["rawSha256"]
+            if original in used:
+                raise ValueError("Native image already used for another post")
+            used.add(original)
     return selected, rejected, assets
 
 
@@ -760,6 +778,8 @@ def prepare_or_gate(args, config, now, command):
                         raise ValueError("candidate already journaled by another run")
                     continue
                 ledger[key] = {**prior, "kind": item.get("kind"), "day": day, "slug": item["slug"], "keys": keys(item) if item in selected else [], "run": args.run, "published": prior.get("published", False), "state": "selected" if item in selected else "rejected_or_reserve"}
+                if item in selected and is_native(item):
+                    ledger[key]["nativeArtSha256"] = item["imageEvidence"]["rawSha256"]
         save(ledger_file, ledger)
     else:
         if not checkpoint_file.exists() or load_json(checkpoint_file) != checkpoint:

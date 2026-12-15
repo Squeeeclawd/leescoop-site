@@ -1,6 +1,12 @@
 # Executable publishing contract
 
-**Standing automatic-publication instruction, November 10, 2026:** eligible LeeScoop
+**Daily Codex publishing, December 15, 2026**
+
+Generate a unique new illustration for each post. Use the signed-in built-in tool with a published LeeScoop cover as a style reference. Skip any item without approved art. The historical image fallback rules below apply only outside this schedule. Use the existing shared state directory as data. Direct runs do not invoke OpenClaw.
+
+**Earlier publication instructions, November 10, 2026**
+
+Eligible LeeScoop
 posts proceed through this contract without per-post human approval. Source images
 are preferred; reviewed archived artwork and conceptual illustrations are automatic
 fallbacks. Identify artwork as illustrative without publishing generation details. “Parent” means the agent
@@ -31,11 +37,17 @@ Save the following four files together in a durable evidence directory outside t
 * `review.json` records tier `review`, actual model, completion time and the candidate file's absolute path and SHA-256 in those same fields. Record `approved` and either a single `slug` or the ordered `slugs` array. Only the independent reviewing thread supplies this decision.
 * `codex-observations.json` holds the two actual Codex records in discovery then review order. Each needs its distinct `threadId`, actual `model`, `kind` of `codex`, completed `status`, `turnId`, `replyId`, and epoch-second `startedAt` and `completedAt`. Its `step` array must include a completed zero-exit tool result with `id` and untruncated `output.text` recording the report path, report SHA-256, input SHA-256, thread ID and report completion time together. The publisher must inspect the native records. Local files alone cannot establish their provenance.
 
-Run the preview first. The second invocation locks the run, writes its immutable config and candidate envelope, prepares the checkpoint, gates, materializes and runs the quality suite. It stops before committing. For new images, supply `--config` with the actual image route and successful evidence on both invocations. Existing reviewed covers need no new generation.
+Run the preview first. The second invocation locks the run, writes its immutable config and candidate envelope, prepares the checkpoint, gates, materializes and runs the quality suite. It stops before committing. Use `--fresh-art` on both scheduled invocations. For each brief, inspect relevant published PNGs and apply `docs/visual_style.md` with the built-in image tool. Inspect the actual completed imageGeneration item in Codex. Use its thread, turn and tool item IDs in the export command before obtaining editorial review.
 
 ```bash
-python3 scripts/publishing_direct.py --state "$LEESCOOP_STATE" --run "$LEESCOOP_RUN" --evidence-dir "$LEESCOOP_EVIDENCE"
-python3 scripts/publishing_direct.py --state "$LEESCOOP_STATE" --run "$LEESCOOP_RUN" --evidence-dir "$LEESCOOP_EVIDENCE" --build
+python3 -B scripts/publishing_native_art.py --slug "$SLUG" --thread "$THREAD" --turn "$TURN" --task "$IMAGE_ID"
+```
+
+Copy the resulting JSON fields into the matching candidate. The exporter checks the native completed generation, reference against Git, original bytes and exact 1216×704 export. The direct release checks ChatGPT sign-in and replays this verification. Only after full-size and mobile visual checks, set `coverReviewed` and `coverDisclosure`. Include the disclosure in an event summary. The news renderer adds its own disclosure from the field. Require the independent editor to verify the covers and approve the final candidate file. Do not infer a provider model from the tool name. The separate provider route still requires verified exact-model evidence. Never substitute old art in a scheduled release.
+
+```bash
+python3 scripts/publishing_direct.py --fresh-art --state "$LEESCOOP_STATE" --run "$LEESCOOP_RUN" --evidence-dir "$LEESCOOP_EVIDENCE"
+python3 scripts/publishing_direct.py --fresh-art --state "$LEESCOOP_STATE" --run "$LEESCOOP_RUN" --evidence-dir "$LEESCOOP_EVIDENCE" --build
 export LEESCOOP_CONFIG="$LEESCOOP_STATE/config/$LEESCOOP_RUN.json"
 ```
 
@@ -62,7 +74,7 @@ The reviewer writes `$LEESCOOP_STATE/inbox/$LEESCOOP_RUN-candidates.json` using 
 ```bash
 python3 scripts/publishing_workflow.py --state "$LEESCOOP_STATE" route review --configured
 # Complete covers and their evidence BEFORE prepare; prepare hashes the final input and assets.
-# Event image calls must explicitly use model=openai/gpt-image-2.
+# For the provider route only, event image calls must explicitly use model=openai/gpt-image-2.
 # Refresh image route attestation only after a successful exact-model OAuth generation.
 python3 scripts/publishing_workflow.py --state "$LEESCOOP_STATE" prepare --run "$LEESCOOP_RUN" --input "$LEESCOOP_STATE/inbox/$LEESCOOP_RUN-candidates.json"
 python3 scripts/publishing_workflow.py --state "$LEESCOOP_STATE" gate --run "$LEESCOOP_RUN" --input "$LEESCOOP_STATE/inbox/$LEESCOOP_RUN-candidates.json"
@@ -212,7 +224,7 @@ Progress reporting uses the existing progress card owned by the parent/session. 
 
 Use each actual successful routine/review step to refresh its runtime route as below. A model-policy replacement must match the observed actual runtime `model` (`provider/model`), `api`, optional `requestedModel` for audit only, `auth:"oauth"`, `verifiedAt`, `expiresAt`, secret-free `evidence`, and actual `successfulInferenceReceipt`. Resolve the actual stored session. Never relabel old receipts or extend timestamps without new proof. The helper treats session metadata as identity only; it checks exact export session, actual assistant provider/model/API, real response ID or strict native pair, successful tool result and report/input hashes. Requested aliases never prove the receipt. Candidate `workflowEvidence.routine` and `.review` must name those configured actual models, matching `api` when configured, with real fresh `completedAt` and `receipt` values. Health checks report model agreement only, not inference authenticity or publication.
 
-The image route remains pinned to `openai/gpt-image-2`; the publishing agent refreshes genuine OAuth evidence, successful generation receipt and the exact-model/no-direct-override/live-generation flags. This policy does not itself certify any route. Integrate repository policy changes before content prepare; put per-run proof updates in the shared runtime config, not daily repository commits. Immutable input, assets, route evidence and release HEAD must not change mid-run.
+The separate provider image route remains pinned to `openai/gpt-image-2`; the publishing agent refreshes genuine OAuth evidence, successful generation receipt and the exact-model/no-direct-override/live-generation flags. This policy does not itself certify any route. Integrate repository policy changes before content prepare; put per-run proof updates in the shared runtime config, not daily repository commits. Immutable input, assets, route evidence and release HEAD must not change mid-run.
 
 For a pre-change active release, preserve all state: finish using its original checkout/contract, or safely abort before commit intent and rebuild under a new run ID. Do not edit old checkpoints or ledger days to retrofit the new policy. Midnight guards remain release-freshness safeguards at prepare/gate/commit/push, not daily quantity limits. Already-committed recovery remains parent-owned.
 

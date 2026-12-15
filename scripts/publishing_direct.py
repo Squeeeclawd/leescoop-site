@@ -85,6 +85,9 @@ def build(args):
     now = datetime.now(timezone.utc)
     config = w.load_json(args.config)
     envelope = bind(args.evidence_dir, config, now)
+    if args.fresh_art:
+        require(all(w.is_native(item) for item in envelope["items"]),
+                "Fresh art mode requires a new Codex image for every post")
     ledger = w.load_json(state / "ledger.json") if (state / "ledger.json").exists() else {}
     selected, rejected, assets = w.evaluate(envelope["items"], config, now.astimezone(w.NY), w.ROOT, ledger)
     require(not rejected and selected, f"Invalid or duplicate candidates: {rejected}")
@@ -133,6 +136,7 @@ def main():
     parser.add_argument("--run", required=True)
     parser.add_argument("--evidence-dir", type=Path, required=True)
     parser.add_argument("--config", type=Path, default=w.ROOT / "docs/workflow/sources.json")
+    parser.add_argument("--fresh-art", action="store_true", help="Require new signed-in native artwork for all posts.")
     parser.add_argument("--build", action="store_true", help="Prepare, gate, materialize and test. Default is preview.")
     try:
         print(json.dumps(build(parser.parse_args())))

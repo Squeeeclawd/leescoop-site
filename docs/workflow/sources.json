@@ -392,6 +392,18 @@
       "lane": "lee",
       "access": "manual_review",
       "verifiedEndpoint": false
+    },
+    {
+      "id": "uncommon-friends",
+      "name": "Uncommon Friends Foundation",
+      "url": "https://uncommonfriends.org/",
+      "city": "Fort Myers",
+      "family": "community",
+      "anchor": false,
+      "lane": "lee",
+      "access": "manual_review",
+      "verifiedEndpoint": false,
+      "seedUrls": ["https://uncommonfriends.org/events/"]
     }
   ],
   "categories": [
