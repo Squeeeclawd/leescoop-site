@@ -137,6 +137,35 @@ assert.equal(savedEmpty.hidden, true, 'no base matches: use the ordinary empty s
 stored = '{'; storageHandlers.storage({key: 'leescoop:saved:v1'});
 assert.match(actionStatus.textContent, /storage unavailable/i, 'corrupt or unavailable storage fails softly');
 
+const invitation = new ActionNode({
+  share:'https://leescoop.com/market/', title:'River market', invite:'Centennial Park', when:'Sat, Dec 19 · 9 a.m.'
+});
+let shared, copied;
+uiContext.navigator.share = async payload => { shared = payload; };
+uiContext.navigator.clipboard = {writeText: async message => { copied = message; }};
+await actionHandlers.click({target: invitation});
+assert.equal(shared.text, 'Want to go together?\nRiver market\nSat, Dec 19 · 9 a.m.\nCentennial Park');
+assert.equal(shared.url, invitation.dataset.share);
+uiContext.navigator.share = async () => { throw {name:'AbortError'}; };
+await actionHandlers.click({target: invitation});
+assert.equal(copied, undefined, 'cancel should leave the clipboard untouched');
+uiContext.navigator.share = undefined;
+invitation.dataset.when = 'Sun, Dec 20 · 10 a.m.';
+await actionHandlers.click({target: invitation});
+assert.equal(copied, 'Want to go together?\nRiver market\nSun, Dec 20 · 10 a.m.\nCentennial Park\nhttps://leescoop.com/market/');
+assert.match(actionStatus.textContent, /Invite copied/);
+await actionHandlers.click({target: new ActionNode({share:'/news/'})});
+assert.equal(copied, 'https://leescoop.com/news/', 'plain link sharing is unchanged');
+uiContext.navigator.clipboard = {writeText: async () => { throw new Error('Not permitted'); }};
+uiContext.HTMLTextAreaElement = ActionNode;
+let manual;
+actionStatus.append = input => { manual = input; };
+ActionNode.prototype.focus = ActionNode.prototype.select = () => {};
+await actionHandlers.click({target: invitation});
+assert.equal(manual.value, shared.text.replace('Sat, Dec 19 · 9 a.m.', invitation.dataset.when) + '\n' + shared.url);
+assert.ok(manual.readOnly);
+assert.doesNotMatch(actionStatus.textContent, /copied/);
+
 const reminder = calendarReminder('sample/event', 'Café, Music; Night\\Fun\rATTENDEE:bad', '2026-09-18', '2026-09-20', 'Hall, A; East\\Wing\nDesk', 'https://example.com/\r\nATTENDEE:bad', new Date('2026-09-18T18:49:00Z'));
 assert.ok(reminder, 'valid date ranges must produce a reminder');
 assert.ok(reminder.endsWith('\r\n'), 'ICS must end with CRLF');

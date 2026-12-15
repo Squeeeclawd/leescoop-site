@@ -1,6 +1,6 @@
 export const site = {
   name: 'LeeScoop',
-  tagline: 'Your scoop on Lee County.',
+  tagline: 'From r/FortMyers to real life.',
   description: 'Find things to do and local news from across Lee County, Florida.',
   domain: 'https://leescoop.com',
   contactEmail: 'squeeeclawd@gmail.com',

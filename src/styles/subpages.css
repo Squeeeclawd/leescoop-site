@@ -139,6 +139,8 @@
 .story-source-button { background:#123b40; border-radius:.4rem }
 .story-save-actions { display:flex; flex-wrap:wrap; gap:.25rem 1rem; align-items:center; margin-top:.55rem }
 .story-save-actions button { color:#fff; background:#a9371c; min-height:44px; padding:.5rem 1rem; font:700 .92rem system-ui; border-radius:.45rem; border:0; cursor:pointer }
+.story-save-actions button.invite-action { background:#075663; }
+.story-save-status textarea { display:block; width:100%; font:inherit; }
 .story-save-actions button[aria-pressed=true] { background:#175c4d }
 .story-save-actions a { display:inline-flex; align-items:center; min-height:44px }
 .story-save-status:empty { display:none }

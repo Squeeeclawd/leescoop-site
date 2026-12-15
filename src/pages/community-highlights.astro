@@ -32,17 +32,17 @@ const candidates = [...events, ...recurring]
   .sort((a, b) => (a.pick?.order ?? Infinity) - (b.pick?.order ?? Infinity));
 const count = candidates.filter(row => row.pick).length;
 ---
-<BaseLayout title="Fort Myers this weekend | LeeScoop" description="Find Saturday and Sunday outings in Fort Myers with local start times, venues, admission prices and links to organizers." image="/branding/leescoop-social-art.png" imageWidth={1254} imageHeight={1254}>
+<BaseLayout title="Fort Myers this weekend | LeeScoop" description="From r/FortMyers to real life. Pick a Fort Myers weekend outing, check the time and price, and invite someone along." image="/branding/leescoop-social-art.png" imageWidth={1254} imageHeight={1254}>
   <div class="discovery-shell">
     <a class="discovery-skip" href="#picks">Skip to weekend picks</a>
     <Header />
     <main class="homepage-main discovery weekend-edition">
       <header class="weekend-heading">
         <div>
-          <p class="edition-dateline" data-weekend-date>{weekendLabel(weekend)}</p>
-          <h1 class="discovery-heading">Fort Myers <em>this weekend</em></h1>
+          <p class="edition-dateline">Fort Myers this weekend <span aria-hidden="true">/</span> <time data-weekend-date>{weekendLabel(weekend)}</time></p>
+          <h1 class="discovery-heading">From r/FortMyers <em>to real life.</em></h1>
         </div>
-        <p>Local times · Saturday and Sunday</p>
+        <p class="weekend-intro">Pick an event and ask, <strong>“Who’s in?”</strong></p>
       </header>
       <div class="weekend-controls discovery-dates" role="group" aria-label="Filter Fort Myers weekend picks" hidden>
         <button type="button" data-day="all" aria-pressed="true">Both days</button>
@@ -61,9 +61,12 @@ const count = candidates.filter(row => row.pick).length;
               {data.address && <p>{data.address}</p>}
               <p class="pick-price">{data.cost}</p>
               <div class="pick-links">
+                <button type="button" hidden class="invite-action" data-invite={data.venue} data-title={data.title}
+                  data-share={new URL(href, Astro.site).href} aria-label={'Invite someone to ' + data.title}>Invite someone</button>
                 <a href={data.sourceUrl} aria-label={'Organizer for ' + data.title}>Organizer <span aria-hidden="true">↗</span></a>
                 <a data-story href={href} aria-label={'Details for ' + data.title}>Event details <span aria-hidden="true">→</span></a>
               </div>
+              <p class="invite-result" role="status" data-invite-result></p>
             </div>
             {data.coverImage && <a class="pick-art" href={href} data-story tabindex="-1" aria-hidden="true">
               <ResponsiveCover src={data.coverImage} alt="" loading="lazy" width={1216} height={704} sizes="(max-width: 640px) 84px, 255px" />
@@ -86,6 +89,7 @@ const count = candidates.filter(row => row.pick).length;
   </div>
   <script>
     import '@/scripts/rememberDiscovery';
+    import '@/lib/discoveryActions';
     import { dateWindowsAt, weekendLabel } from '@/lib/discoveryWindows';
     import { pickCount, weekendPick, type PickDay } from '@/lib/weekendPicks';
     const controls = document.querySelector<HTMLElement>('.weekend-controls')!;
@@ -115,6 +119,10 @@ const count = candidates.filter(row => row.pick).length;
         card.hidden = !pick || (free && card.dataset.free !== 'true');
         if (!card.hidden && pick) {
           when.textContent = pick.label;
+          const invite = card.querySelector<HTMLButtonElement>('[data-invite]')!;
+          if (invite.dataset.when !== pick.label) card.querySelector('[data-invite-result]')!.textContent = '';
+          invite.dataset.when = pick.label;
+          invite.hidden = false;
           available.push({card, order: pick.order});
         }
       }

@@ -54,16 +54,37 @@ document.addEventListener('click', async event => {
   const share = event.target.closest<HTMLButtonElement>('[data-share]');
   if (!share) return;
   const url = new URL(share.dataset.share!, location.origin).href;
+  const { title, invite, when } = share.dataset;
+  const inviting = invite !== undefined;
+  const result = inviting ? share.closest('article')?.querySelector<HTMLElement>('[data-invite-result]') ?? status : status;
+  if (result) result.textContent = '';
+  const text = inviting ? ['Want to go together?', title, when, invite].filter(Boolean).join('\n') : '';
+  const message = text ? text + '\n' + url : url;
+  if (navigator.share) {
+    try {
+      await navigator.share(text ? {title, text, url} : {title, url});
+      return;
+    } catch (error) {
+      if ((error as {name?: string})?.name === 'AbortError') return;
+    }
+  }
   try {
-    if (navigator.share) { await navigator.share({title: share.dataset.title, url}); return; }
-    if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(url); announce('Link copied.'); return; }
-  } catch (error) { if (error instanceof Error && error.name === 'AbortError') return; }
-  // Copy remains possible when native sharing and clipboard permissions are unavailable.
-  if (status) {
-    status.textContent = 'Copy this link: ';
-    const input = document.createElement('input');
-    input.value = url; input.readOnly = true; input.setAttribute('aria-label', 'Link to share');
-    status.append(input); input.focus(); input.select();
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(message);
+      if (result) result.textContent = inviting ? 'Invite copied. Paste it into a message.' : 'Link copied.';
+      return;
+    }
+  } catch { /* Embedded browsers may block clipboard access. */ }
+  if (result) {
+    result.textContent = inviting ? 'Copy your invite below.' : 'Copy the link below.';
+    const input = document.createElement(inviting ? 'textarea' : 'input');
+    if (input instanceof HTMLTextAreaElement) input.rows = 5;
+    input.value = message;
+    input.readOnly = true;
+    input.setAttribute('aria-label', inviting ? 'Invitation to copy' : 'Link to share');
+    result.append(input);
+    input.focus();
+    input.select();
   }
 });
 

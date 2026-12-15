@@ -76,6 +76,8 @@
   margin: 0;
 }
 .discovery-heading em { color: var(--accent); font-weight: inherit; }
+.edition-community { margin: 12px 0 0; color: var(--ink); font-size: clamp(.93rem, 1.5vw, 1.1rem); line-height: 1.45; font-weight: 700; }
+.edition-community span { color: var(--muted); font-weight: 400; }
 .edition-planner {
   display: inline-flex;
   align-items: center;
@@ -315,7 +317,14 @@
 .homepage-main.weekend-edition { max-width: 900px; padding-bottom: clamp(42px, 7vw, 78px); }
 .weekend-heading { padding: clamp(22px, 4vw, 40px) 0 16px; border-bottom: 2px solid var(--ink); }
 .weekend-heading .discovery-heading { font-size: clamp(2.4rem, 6vw, 4.7rem); }
-.weekend-heading p:last-child { margin: 12px 0 0; font-size: .77rem; letter-spacing: .055em; text-transform: uppercase; font-weight: 700; color: var(--muted); }
+.weekend-heading .edition-dateline { flex-wrap: wrap; row-gap: 4px; }
+.weekend-intro { margin: 14px 0 0; color: var(--muted); font-size: 1.1rem; line-height: 1.4; }
+.weekend-intro strong { color: var(--ink); }
+.pick-links .invite-action { min-height: 44px; padding: 0; color: var(--accent); font: inherit; font-weight: 750; font-size: .87rem; background: none; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: .22em; }
+.pick-links .invite-action:hover { color: var(--ink); }
+.weekend-pick .invite-result { color: var(--muted); font-weight: 600; font-size: .85rem; }
+.weekend-pick .invite-result:empty { display: none; }
+.invite-result textarea { display: block; width: 100%; font: inherit; }
 .weekend-controls { padding-top: 16px; }
 .weekend-count { margin: 12px 0; font-size: .85rem; font-weight: 700; }
 .weekend-pick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(140px, 28%); align-items: center; gap: 5%; padding: 20px 0 14px; border-top: 1px solid #a8bab0; scroll-margin-top: 15px; }
@@ -338,7 +347,10 @@
   .weekend-heading { border: none; padding: 20px 0 0; }
   .weekend-heading .discovery-heading { font-size: clamp(2.1rem, 9vw, 2.65rem); letter-spacing: -.045em; }
   .weekend-heading .discovery-heading em { display: block; }
-  .weekend-heading p:last-child { font-size: .7rem; margin-top: 9px; }
+  .weekend-intro { margin-top: 9px; font-size: .98rem; }
+  .edition-community span { display: block; }
+  .pick-links { column-gap: 14px; }
+  .pick-links a, .pick-links .invite-action { font-size: .8rem; }
   .weekend-controls { gap: 5px; padding-top: 13px; }
   .weekend-pick { grid-template-columns: minmax(0, 1fr) 84px; gap: 0 12px; padding: 14px 0 7px; }
   .weekend-pick > div { display: contents; }

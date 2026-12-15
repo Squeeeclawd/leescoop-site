@@ -75,6 +75,8 @@ const schema = upcoming.filter(() => data.venue && data.address).map(s => ({
         <div class="story-save-actions" data-pagefind-ignore>
           {current && event?.calendarHref && <a data-reminder download href={event.calendarHref}>Add to calendar</a>}
           {!data.eventStatus && !ended && <button type="button" hidden data-save={article.slug} aria-pressed="false">Save</button>}
+          {current && !data.eventStatus && <button type="button" hidden class="invite-action" data-share={shareUrl}
+            data-invite={data.venue || data.location || data.city || ''} data-title={data.title}>Invite someone</button>}
           <a href="/planner/">My planner →</a>
         </div>
         <p id="action-status" class="story-save-status" role="status"></p>
@@ -85,7 +87,7 @@ const schema = upcoming.filter(() => data.venue && data.address).map(s => ({
         <div class="story-prose"><Content /></div>
         <p class="credit">By {data.author} · <time datetime={data.date.toISOString()}>{published}</time></p>
         {!isEvent && data.sourceUrl && <a class="source-link" href={data.sourceUrl}>Read the original at {data.sourceName || 'the source'} ↗</a>}
-        <div class="story-share"><p>Pass along the scoop</p><ShareButton title={data.title} url={shareUrl} /></div>
+        <div class="story-share"><p>{isEvent && current && !data.eventStatus ? 'Who’s in?' : 'Pass along the scoop'}</p><ShareButton title={data.title} url={shareUrl} /></div>
         <a class="story-back" data-return href={isEvent && data.city ? cityHref : '/#browse'}>← {isEvent && data.city ? 'More in '+data.city : 'Explore Lee County'}</a>
       </div>
     </article>
@@ -120,6 +122,11 @@ const schema = upcoming.filter(() => data.venue && data.address).map(s => ({
     const now = Date.now();
     const upcoming = sessions.filter(s => s.endsAt > now);
     const next = upcoming[0];
+    const invite = story.querySelector<HTMLButtonElement>('[data-invite]');
+    if (invite) {
+      invite.hidden = !next;
+      if (next) invite.dataset.when = [sessionDateText(next), next.timeLabel].filter(Boolean).join(' · ');
+    }
     if (next) {
       story.querySelector('.event-dateline')!.textContent = sessionDateText(next);
       story.querySelector('[data-time]')!.textContent = next.timeLabel || 'Check with the organizer for hours';

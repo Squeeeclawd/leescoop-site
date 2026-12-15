@@ -16,7 +16,7 @@ const todayEdition = Astro.url.pathname.replace(/\/$/, '') === '/today';
 const pageTitle = todayEdition ? 'Today in Lee County — LeeScoop' : 'Lee County events and local news | LeeScoop';
 const pageDescription = todayEdition
   ? 'Find events happening today in Lee County, Florida, and save a plan for later.'
-  : 'Discover events and source-linked local news in Lee County, Florida, and save your next outing.';
+  : 'Find things to do in Lee County, see what’s happening in Fort Myers this weekend and invite someone along.';
 const allArticles = await getCollection('articles');
 const now = siteNow();
 const today = dateWindowsAt(now).today;
@@ -77,6 +77,7 @@ function tileSearch(article: typeof visible[number]) {
       <div>
         <p class="edition-dateline">Southwest Florida <span aria-hidden="true">/</span> Local events</p>
         <h1 class="discovery-heading">{todayEdition ? <>Today in <em>Lee County.</em></> : <>What’s on in <em>Lee County?</em></>}</h1>
+        {!todayEdition && <p class="edition-community">{site.tagline} <span>Find an event and invite someone along.</span></p>}
       </div>
       <a class="edition-planner" href="/planner/">
         <span class="edition-bookmark" aria-hidden="true"></span>
