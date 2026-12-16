@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
-import { activeArticles, articlePath, eventSessionData, isFreeEvent, hasPublishedPrice, siteNow, LEE_COUNTY_TIME_ZONE } from '@/lib/content';
-import { recurringOccurrences } from '@/lib/recurring';
+import { activeArticles, articlePath, eventSessionData, isFreeEvent, hasPublishedPrice, siteNow, leeCountyDateKey, LEE_COUNTY_TIME_ZONE } from '@/lib/content';
+import { upcomingRecurringDates } from '@/lib/recurring';
 import { makePlannerEntry } from '@/lib/planner';
 
 // Only explicitly public fields. A client must re-check session ends in local time before display.
@@ -18,6 +18,10 @@ export const GET: APIRoute = async ({site}) => {
         city: data.city, venue: data.venue, address: data.address, directions: plan.mapHref,
         image: url(data.coverImage), organizerUrl: data.sourceUrl, cost: data.cost,
         priceKnown: hasPublishedPrice(article), free: isFreeEvent(article),
+        ...(data.eventDate && !eventSessionData(article).length && {
+          scheduleStart: leeCountyDateKey(data.eventDate),
+          scheduleEnd: leeCountyDateKey(data.eventEndDate ?? data.eventDate)
+        }),
         sessions: eventSessionData(article).filter(s => s.endsAt > built.getTime()).map(s => ({
           date:s.startKey, through:s.endKey,
           start:s.hasStartTime ? new Date(s.startsAt).toISOString() : null,
@@ -27,5 +31,10 @@ export const GET: APIRoute = async ({site}) => {
         calendar: url(plan.calendarHref)
       };
     });
-  return Response.json({version:1, generatedAt:built.toISOString(), timeZone:LEE_COUNTY_TIME_ZONE, events, recurring:recurringOccurrences(built)});
+  // Old v1 feeds only supplied two weeks of recurring dates and omitted show ranges.
+  return Response.json({
+    version: 1, coverage: 'all-dates', generatedAt: built.toISOString(),
+    timeZone: LEE_COUNTY_TIME_ZONE, events,
+    recurring: upcomingRecurringDates(built).map(({coverImage, ...row}) => ({ ...row, image: url(coverImage) }))
+  });
 };

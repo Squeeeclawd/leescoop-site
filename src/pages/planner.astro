@@ -3,12 +3,18 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
-import { isPublished } from '@/lib/content';
+import { isPublished, siteNow } from '@/lib/content';
 import { makePlannerEntry } from '@/lib/planner';
+import { recurringSeries } from '@/lib/recurring';
+import { recurringPlannerEntries } from '@/lib/recurringPlanner';
 import '@/styles/discovery.css';
 
-const published = await getCollection('articles', article => isPublished(article));
-const entries = published.map(article => makePlannerEntry(article));
+const now = siteNow();
+const published = await getCollection('articles', article => isPublished(article, now));
+const entries = [
+  ...published.map(article => makePlannerEntry(article, now)),
+  ...recurringPlannerEntries(recurringSeries(now))
+];
 const sections = [
   { key: 'upcoming', title: 'Upcoming events' },
   { key: 'reading', title: 'Saved reading' },
@@ -86,7 +92,9 @@ const sections = [
 
   function planCard(entry: PlannerEntry, upcoming: boolean) {
     const row = template.content.cloneNode(true) as DocumentFragment;
-    row.querySelector('[data-meta]')!.textContent = [entry.dateText, entry.place].filter(Boolean).join(' · ');
+    const next = upcoming && entry.slug.startsWith('series-');
+    const date = next ? 'Next date · ' + entry.dateText : entry.dateText;
+    row.querySelector('[data-meta]')!.textContent = [date, entry.place].filter(Boolean).join(' · ');
     const title = row.querySelector<HTMLAnchorElement>('[data-title]')!;
     title.textContent = entry.title;
     title.href = entry.href;
@@ -112,6 +120,7 @@ const sections = [
     nextChange = Math.min(...groups.upcoming.map(entry =>
       entry.sessions?.find(row => row.endsAt > Date.now())?.endsAt ?? entry.endsAt ?? Infinity));
     root.toggleAttribute('data-has-itinerary', groups.upcoming.length > 0);
+    root.querySelector<HTMLElement>('.calendar-help')!.hidden = !groups.upcoming.some(entry => entry.calendarHref);
     let count = 0;
     for (const key of ['upcoming', 'reading', 'unavailable', 'past'] as const) {
       const section = root.querySelector<HTMLElement>('[data-section="' + key + '"]')!;

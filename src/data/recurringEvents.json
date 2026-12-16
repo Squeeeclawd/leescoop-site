@@ -1,6 +1,7 @@
 [
   {
     "name": "Boca Grande Farmers Market",
+    "coverImage": "/covers/series-boca-grande-farmers-market.png",
     "town": "Boca Grande",
     "venue": "Wheeler Road Community Park",
     "address": "305 Wheeler Road, Boca Grande, FL 33921",
@@ -20,6 +21,7 @@
   },
   {
     "name": "Bonita Springs Farmers Market",
+    "coverImage": "/covers/series-bonita-springs-farmers-market.png",
     "town": "Bonita Springs",
     "venue": "The Promenade",
     "address": "26795 South Bay Drive, Bonita Springs, FL 34134",
@@ -39,6 +41,7 @@
   },
   {
     "name": "Cape Coral Farmers Market",
+    "coverImage": "/covers/series-cape-coral-farmers-market.png",
     "town": "Cape Coral",
     "venue": "Club Square",
     "address": "SE 47th Terrace and SE 10th Place, Cape Coral, FL",
@@ -57,6 +60,7 @@
   },
   {
     "name": "Captiva Island Farmers Market",
+    "coverImage": "/covers/series-captiva-island-farmers-market.png",
     "town": "Captiva",
     "venue": "South Seas Island Resort",
     "address": "5400 Plantation Road, Captiva, FL 33924",
@@ -76,6 +80,7 @@
   },
   {
     "name": "Coconut Point Farmers Market",
+    "coverImage": "/covers/series-coconut-point-farmers-market.png",
     "town": "Estero",
     "venue": "Coconut Point",
     "address": "23106 Fashion Drive, Estero, FL 33928",
@@ -98,6 +103,8 @@
   },
   {
     "name": "Fort Myers Farmers Market",
+    "coverImage": "/covers/fort-myers-farmers-market-july-25-2026.png",
+    "archivedIllustration": true,
     "town": "Fort Myers",
     "venue": "Broadway and First Street",
     "address": "2200 First Street, Fort Myers, FL 33901",
@@ -116,6 +123,7 @@
   },
   {
     "name": "Gateway Farmers Market",
+    "coverImage": "/covers/series-gateway-farmers-market.png",
     "town": "Fort Myers",
     "venue": "Gateway Community Pool parking lot",
     "address": "11301 Gateway Boulevard, Fort Myers, FL 33913",
@@ -138,6 +146,7 @@
   },
   {
     "name": "Lakes Park Farmers Market",
+    "coverImage": "/covers/series-lakes-park-farmers-market.png",
     "town": "Fort Myers",
     "venue": "Lakes Regional Park",
     "address": "7300 Gladiolus Drive, Fort Myers, FL 33908",
@@ -157,6 +166,7 @@
   },
   {
     "name": "Sanibel Island Farmers Market",
+    "coverImage": "/covers/series-sanibel-island-farmers-market.png",
     "town": "Sanibel",
     "venue": "Sanibel City Hall",
     "address": "800 Dunlop Road, Sanibel, FL 33957",
@@ -176,6 +186,8 @@
   },
   {
     "name": "Downtown Fort Myers Art Walk",
+    "coverImage": "/covers/september-art-walk-river-district-fort-myers-2026.png",
+    "archivedIllustration": true,
     "town": "Fort Myers",
     "venue": "Fort Myers River District",
     "address": "First Street, downtown Fort Myers, FL 33901",
@@ -209,6 +221,8 @@
   },
   {
     "name": "Alliance Morning Market",
+    "coverImage": "/covers/alliance-morning-market-august-2026.png",
+    "archivedIllustration": true,
     "town": "Fort Myers",
     "venue": "Alliance for the Arts",
     "address": "10091 McGregor Boulevard, Fort Myers, FL 33919",

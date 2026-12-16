@@ -1,16 +1,17 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Header from '@/components/Header.astro';
+import ResponsiveCover from '@/components/ResponsiveCover.astro';
 import Footer from '@/components/Footer.astro';
 import { siteNow, slugifyLabel } from '@/lib/content';
-import { recurringGuide, recurringOccurrences } from '@/lib/recurring';
+import { recurringGuide, upcomingRecurringDates } from '@/lib/recurring';
 import { sessionDateText } from '@/lib/eventSessions';
 import { eventMapUrl } from '@/lib/eventMap';
 import '@/styles/discovery.css';
 
 const now = siteNow();
 const series = recurringGuide(now);
-const upcoming = recurringOccurrences(now, 28);
+const upcoming = upcomingRecurringDates(now);
 const groupId = (kind: string) => kind.toLowerCase().replaceAll(' ', '-');
 const kinds = [...new Set(series.map(event => event.kind))];
 const formatChecked = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
@@ -25,7 +26,7 @@ const formatChecked = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'n
           <h1 class="discovery-heading">Recurring <em>events.</em></h1>
           <p class="intro">Lee County’s regular outings, with schedules, seasonal dates and where to go.</p>
         </div>
-        <a href="/">Dated event listings <span aria-hidden="true">→</span></a>
+        <a href="/">All events <span aria-hidden="true">→</span></a>
       </header>
       {kinds.length > 1 && <nav class="categories" aria-label="Types of recurring outings">
         {kinds.map(kind => <a href={`#${groupId(kind)}`}>{kind}</a>)}
@@ -41,6 +42,12 @@ const formatChecked = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'n
               return (
                 <li id={slugifyLabel(event.name)} data-through={event.confirmedThrough} data-dates={JSON.stringify(sessions)}>
                   <a data-weekend-return hidden href="/community-highlights/">← Back to weekend picks</a>
+                  <figure class="series-cover">
+                    <ResponsiveCover src={event.coverImage} alt="" width={1216} height={704}
+                      sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1080px) 45vw, 380px"
+                      loading={event === series[0] ? 'eager' : 'lazy'} />
+                    {event.archivedIllustration && <figcaption>Archive illustration</figcaption>}
+                  </figure>
                   <p class="town">{event.town}</p>
                   <h3>{event.name}</h3>
                   <p class="next-date" hidden={!next}>{next && 'Next up · ' + sessionDateText(next)}</p>
@@ -82,6 +89,11 @@ const formatChecked = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'n
           && destination.hash.startsWith('#listing-guide-' + card.id + '-')) {
         back.href = destination.href;
         back.hidden = false;
+      } else if (card && back && destination.origin === location.origin && ['/', '/today/'].includes(destination.pathname)
+          && destination.hash === '#listing-series-' + card.id) {
+        back.href = destination.href;
+        back.textContent = '← Back to events';
+        back.hidden = false;
       }
     }
   } catch { /* The guide still works without browser storage. */ }
@@ -122,6 +134,10 @@ const formatChecked = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'n
   .category h2 { margin: 0 0 1rem; font: 500 clamp(1.8rem, 3.6vw, 2.6rem)/1.1 var(--display); }
   .series-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
   .series-list li { display: flex; flex-direction: column; align-items: flex-start; padding: 1.25rem; border: 1px solid var(--rule); border-top: 3px solid #678975; background: #fffdf7; }
+  .series-cover { width: 100%; position: relative; margin: 0 0 .85rem; border-radius: 12px; overflow: hidden; }
+  .series-cover img { display: block; width: 100%; height: auto; aspect-ratio: 1216 / 704; object-fit: cover; }
+  .series-cover figcaption { position: absolute; bottom: .5rem; left: .5rem; font-size: .68rem; color: white; background: #123b40; border-radius: 4px; padding: .28rem .48rem; }
+  .series-list [data-weekend-return] { min-height: 44px; display: inline-flex; align-items: center; font-weight: 650; }
   .series-list h3 { margin: .3rem 0 .7rem; font: 600 1.55rem/1.12 var(--display); }
   .series-list p { margin: 0 0 .3rem; }
   .town, .source small { color: var(--muted); font-size: .8rem; }
@@ -130,5 +146,21 @@ const formatChecked = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'n
   .place { display: grid; gap: .15rem; padding: .65rem 0 1.05rem; font-size: .95rem; }
   .source { align-self: stretch; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .25rem .65rem; border-top: 1px solid var(--rule); margin-top: auto; padding-top: .65rem; }
   .source a { display: inline-flex; gap: .3em; align-items: center; min-height: 44px; font-weight: 650; font-size: .9rem; }
-  @media (max-width: 600px) { .guide .edition-masthead { align-items: flex-start; flex-direction: column; } }
+  @media (max-width: 760px) {
+    .guide { width: calc(100% - 32px); margin-inline: auto; }
+    .guide .edition-masthead { display: block; padding: 18px 0 0; }
+    .guide .discovery-heading { font-size: clamp(1.9rem, 8vw, 2.6rem); }
+    .guide .intro { margin: .4rem 0 0; font-size: .95rem; }
+    .guide .edition-masthead a { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; font-weight: 700; }
+    .guide .categories { gap: 0 12px; }
+    .guide .categories a { font-size: .8rem; }
+    .guide .category { margin-top: 1.2rem; }
+    .guide .category h2 { font-size: 1.65rem; margin-bottom: .9rem; }
+    .series-list { grid-template-columns: minmax(0,1fr); gap: 22px; }
+    .series-list li { border: 0; border-bottom: 1px solid var(--rule); background: transparent; padding: 0 0 .75rem; min-width: 0; }
+    .series-list li:target { outline: 0; scroll-margin-top: 6px; }
+    .series-list h3 { margin: .15rem 0 .5rem; line-height: 1.1; }
+    .series-list .source { padding-top: .25rem; }
+    .series-list .place { padding: .4rem 0 .65rem; }
+  }
 </style>

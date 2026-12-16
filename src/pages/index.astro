@@ -5,10 +5,11 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
 import ResponsiveCover from '@/components/ResponsiveCover.astro';
-import { activeArticles, articlePath, eventArchiveCutoff, eventSessionData, eventScheduleLabel, isFreeEvent, siteNow, tagCounts } from '@/lib/content';
-import { sessionDateText, sessionInWindow } from '@/lib/eventSessions';
+import { activeArticles, articlePath, eventArchiveCutoff, eventSessionData, eventScheduleLabel, isFreeEvent, leeCountyDateKey, siteNow, tagCounts } from '@/lib/content';
+import { eventMonths, sessionDateText, sessionInWindow } from '@/lib/eventSessions';
 import { compareSessions, dateWindowsAt } from '@/lib/discoveryWindows';
 import { formatHomepageLongDate } from '@/lib/homepageDateLabels';
+import { recurringSeries } from '@/lib/recurring';
 import { areaGroup } from '@/lib/areaAtlas';
 import { site } from '@/data/site';
 
@@ -16,29 +17,53 @@ const todayEdition = Astro.url.pathname.replace(/\/$/, '') === '/today';
 const pageTitle = todayEdition ? 'Today in Lee County — LeeScoop' : 'Lee County events and local news | LeeScoop';
 const pageDescription = todayEdition
   ? 'Find events happening today in Lee County, Florida, and save a plan for later.'
-  : 'Find things to do in Lee County, see what’s happening in Fort Myers this weekend and invite someone along.';
+  : 'Browse all upcoming Lee County events, from local markets to live shows. Find a date and invite someone along.';
 const allArticles = await getCollection('articles');
 const now = siteNow();
 const today = dateWindowsAt(now).today;
+const runDates = new Intl.DateTimeFormat('en-US', {timeZone: 'America/New_York', month:'short', day:'numeric', year:'numeric'});
 const visible = activeArticles(allArticles, now);
 const recentNews = visible.filter(a => a.data.contentKind === 'news' && now.getTime() - a.data.date.getTime() < 30 * 86400_000);
 const events = visible.filter(article => article.data.contentKind === 'event');
 const sessionMap = new Map(events.map(article => [article.slug, eventSessionData(article)]));
-const current = (article: typeof visible[number]) => sessionInWindow(sessionMap.get(article.slug) ?? [], '', '', now.getTime());
-events.sort((a, b) => compareSessions(current(a), current(b), today.start, now.getTime()));
-const cardFeed = [...events, ...recentNews];
-const topTags = tagCounts(cardFeed, now).slice(0, 10);
-const areaFor = (article: typeof visible[number]) => article.data.city || article.data.category;
+const series = recurringSeries(now);
+for (const row of series) sessionMap.set(row.slug, row.sessions);
+type Listing = typeof visible[number] | typeof series[number];
+const current = (item: Listing) => sessionInWindow(sessionMap.get(item.slug) ?? [], '', '', now.getTime());
+const upcoming: Listing[] = [...events, ...series];
+upcoming.sort((a, b) => compareSessions(current(a), current(b), today.start, now.getTime()));
+const cardFeed = [...upcoming, ...recentNews];
+const topTags = tagCounts([...events, ...recentNews], now).slice(0, 10);
+const areaFor = (item: Listing) => 'town' in item ? item.town : item.data.city || item.data.category;
 const areas = Array.from(new Set([...site.categories, ...cardFeed.map(areaFor)])).sort();
 const categoryStats = areas.map(category => ({
-  category, count: cardFeed.filter(article => areaFor(article) === category || areaGroup(areaFor(article)) === category).length
+  category, count: cardFeed.filter(item => areaFor(item) === category || areaGroup(areaFor(item)) === category).length
 }));
 const contentKindStats = [
   { kind: 'event', label: 'Events', count: cardFeed.length - recentNews.length },
   ...(recentNews.length ? [{ kind: 'news', label: 'News', count: recentNews.length }] : [])
 ];
 
+// Schedule ranges are searchable by month, but never imply a performance on a specific day.
+const runFor = (item: Listing) => {
+  if ('sessions' in item || sessionMap.get(item.slug)?.length || !item.data.eventDate || !item.data.eventEndDate) return;
+  return { start: leeCountyDateKey(item.data.eventDate), end: leeCountyDateKey(item.data.eventEndDate) };
+};
+const months = new Set(eventMonths([...sessionMap.values()].flat(), now.getTime()));
+for (const item of events) {
+  const run = runFor(item);
+  if (!run) continue;
+  const cursor = new Date(run.start.slice(0, 7) + '-01T12:00Z');
+  while (cursor.toISOString().slice(0, 7) <= run.end.slice(0, 7)) {
+    months.add(cursor.toISOString().slice(0, 7));
+    cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+  }
+}
+const monthKeys = [...months].filter(key => key >= today.start.slice(0, 7)).sort();
+const monthLabel = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', year: 'numeric' });
+
 const dateWindowStats = [
+  { window: '', label: 'All dates', help: 'All upcoming events' },
   { window: 'today', label: 'Today', help: 'Lee County time' },
   { window: 'weekend', label: 'This weekend', help: 'Sat + Sun' },
   { window: 'next14', label: 'Next 14 days', help: 'Today + 13 days' }
@@ -86,7 +111,7 @@ function tileSearch(article: typeof visible[number]) {
       </a>
     </header>
     <nav class="edition-links" aria-label="Local guides">
-      <a href="/community-highlights/">Fort Myers this weekend →</a>
+      <a href="/community-highlights/">Fort Myers this weekend <span aria-hidden="true">→</span></a>
       <a href="/recurring/">Recurring<span class="wide-label">events</span> →</a>
     </nav>
     <section class="discovery-filters" id="browse" aria-label="Browse LeeScoop feed" data-filter-tile>
@@ -97,7 +122,7 @@ function tileSearch(article: typeof visible[number]) {
         {!recentNews.length && <a class="past-news" href="/archive/?kind=news">News<span class="wide-label">&nbsp;archive</span></a>}
         <button type="button" id="saved-filter" aria-pressed="false">Saved</button>
         <details class="discovery-more">
-          <summary>Search &amp; area</summary>
+          <summary><span class="desktop-copy">Search &amp; area</span><span class="phone-copy">Search</span></summary>
           <div class="discovery-more-panel">
             <form id="filter-search-form" action="/search/" method="get">
               <label for="home-filter-input">Filter by keyword</label>
@@ -113,7 +138,7 @@ function tileSearch(article: typeof visible[number]) {
         </details>
       </div>
       <div class="discovery-dates" role="group" aria-label="Event date filters (America/New_York)">
-        {dateWindowStats.map(item => <button type="button" class="date-window-filter" data-filter-date-window={item.window} aria-pressed="false" title={item.help}>{item.window === 'next14' ? <><span class="wide-label">Next</span>14 days</> : item.label} <span data-count-date-window={item.window}>0</span></button>)}
+        {dateWindowStats.map(item => <button type="button" class="date-window-filter" data-filter-date-window={item.window} aria-pressed={item.window === (todayEdition ? 'today' : '') ? 'true' : 'false'} title={item.help}>{item.window === 'next14' ? <><span class="wide-label">Next</span>14 days</> : item.window === 'weekend' ? <><span class="wide-label">This</span>Weekend</> : item.label} <span data-count-date-window={item.window}>0</span></button>)}
         <button type="button" id="free-filter" aria-pressed="false">Free</button>
       </div>
     </section>
@@ -126,7 +151,13 @@ function tileSearch(article: typeof visible[number]) {
             <button type="button" data-clear-refinement="query" hidden><span></span><b aria-hidden="true">×</b></button>
           </div>
         </div>
-        <button type="button" id="filter-clear-all" hidden>Reset</button>
+        <div class="date-refinements">
+          <select id="feed-month" aria-label="Filter events by month" hidden>
+            <option value="">By month</option>
+            {monthKeys.map(key => <option value={key}>{monthLabel.format(new Date(key + '-01T12:00Z'))}</option>)}
+          </select>
+          <button type="button" id="filter-clear-all" hidden>Reset</button>
+        </div>
       </div>
       <p id="action-status" role="status" class="discovery-action-status"></p>
       <noscript>
@@ -139,35 +170,46 @@ function tileSearch(article: typeof visible[number]) {
         {cardFeed.map((article, index) => {
           const sessions = sessionMap.get(article.slug) ?? [];
           const session = sessionInWindow(sessions, todayEdition ? today.start : '', todayEdition ? today.end : '', now.getTime());
-          const news = article.data.contentKind === 'news';
-          const archivedIllustration = /^\*?Archived [^\n;]*illustration; not a photograph/im.test(article.body);
-          const destination = articlePath(article);
+          const recurring = 'sessions' in article;
+          const news = !recurring && article.data.contentKind === 'news';
+          const archivedIllustration = recurring ? article.archivedIllustration : /^\*?Archived [^\n;]*illustration; not a photograph/im.test(article.body);
+          const destination = recurring ? article.href : articlePath(article);
+          const title = recurring ? article.name : article.data.title;
+          const image = recurring ? article.coverImage : article.data.coverImage;
+          const venue = recurring ? article.venue : article.data.venue ?? article.data.location ?? article.data.city;
+          const cost = recurring ? article.cost : article.data.cost;
+          const search = recurring ? [title, venue, article.town, article.address, cost, 'recurring'].join(' ').toLowerCase() : tileSearch(article);
+          const free = recurring ? /^free\b/i.test(cost || '') : isFreeEvent(article);
+          const cutoff = recurring ? new Date(article.sessions.at(-1)!.endsAt) : news ? new Date(article.data.date.getTime() + 30 * 86400_000) : eventArchiveCutoff(article);
+          const range = runFor(article);
+          const run = !recurring && !sessions.length && article.data.eventDate && article.data.eventEndDate
+            ? runDates.formatRange(article.data.eventDate, article.data.eventEndDate) : '';
           const sourceLink = news ? safeSourceUrl(article.data.sourceUrl) : undefined;
           return <article class="home-tile discovery-card" id={'listing-' + article.slug}
             hidden={news || (todayEdition && !session)} data-slug={article.slug} data-category={areaFor(article)} data-area-group={areaGroup(areaFor(article))}
-            data-kind={news ? 'news' : 'event'} data-free={String(isFreeEvent(article))}
+            data-kind={news ? 'news' : 'event'} data-free={String(free)}
             data-sessions={news ? undefined : JSON.stringify(sessions)}
-            data-active-until={news ? new Date(article.data.date.getTime() + 30 * 86400_000).toISOString() : eventArchiveCutoff(article)?.toISOString()}
-            data-search={tileSearch(article)}>
-            {article.data.coverImage && <figure class="discovery-media">
-              <a class="discovery-image-link" data-story href={destination} tabindex="-1" aria-hidden="true"><ResponsiveCover src={article.data.coverImage} alt="" width={1216} height={704} loading={index === 0 && (!todayEdition || session) ? 'eager' : 'lazy'} sizes="(max-width: 760px) 88px, (max-width: 990px) 48vw, 520px" /></a>
+            data-run-start={range?.start} data-run-end={range?.end} data-active-until={cutoff?.toISOString()}
+            data-search={search}>
+            {image && <figure class="discovery-media">
+              <a class="discovery-image-link" data-story href={destination} tabindex="-1" aria-hidden="true"><ResponsiveCover src={image} alt="" width={1216} height={704} loading={index === 0 && (!todayEdition || session) ? 'eager' : 'lazy'} sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 990px) 48vw, 520px" /></a>
               {archivedIllustration && <figcaption>Archive illustration</figcaption>}
             </figure>}
             <div class="discovery-card-body">
-              <div class="discovery-kicker"><span>{areaFor(article)}</span>{news ? <span>Local news</span> : article.data.featured && <span>Scoop pick</span>}</div>
+              <div class="discovery-kicker"><span>{areaFor(article)}</span>{news ? <span>Local news</span> : recurring ? <span>Recurring</span> : article.data.featured && <span>Scoop pick</span>}</div>
               <p class="discovery-date">
                 {news ? <time datetime={article.data.date.toISOString()}>Posted {formatHomepageLongDate(article.data.date)}</time> :
-                  <time data-session-label datetime={session?.startKey}>{session ? [sessionDateText(session), session.timeLabel].filter(Boolean).join(' · ') : eventScheduleLabel(article)}</time>}
+                  <time data-session-label datetime={session?.startKey}>{session ? [sessionDateText(session), session.timeLabel].filter(Boolean).join(' · ') : recurring ? 'Check the schedule' : [run, eventScheduleLabel(article, now)].filter(Boolean).join(' · ')}</time>}
               </p>
-              <h2><a data-story href={destination}>{article.data.title}</a></h2>
-              {!news && <p class="discovery-place">{[article.data.venue ?? article.data.location ?? article.data.city, article.data.cost].filter(Boolean).join(' · ')}</p>}
-              <p class="discovery-excerpt">{article.data.excerpt.length > 180 ? article.data.excerpt.slice(0, 177) + '…' : article.data.excerpt}</p>
+              <h2><a data-story href={destination}>{title}</a></h2>
+              {!news && <p class="discovery-place"><span>{venue}</span>{cost && <><span aria-hidden="true"> · </span><strong>{cost}</strong></>}</p>}
+              {!recurring && <p class="discovery-excerpt">{article.data.excerpt.length > 180 ? article.data.excerpt.slice(0, 177) + '…' : article.data.excerpt}</p>}
               <div class="discovery-actions">
-                <a class="discovery-primary" data-story href={destination}>{news ? 'Read story →' : 'Details ↗'}</a>
-                {sourceLink && <a href={sourceLink}>{article.data.sourceName || 'Source'} ↗</a>}
-                <button type="button" data-save={article.slug} aria-pressed="false" aria-label={`Save ${article.data.title}`}>Save</button>
-                <button type="button" data-share={articlePath(article)} data-title={article.data.title} aria-label={`Share ${article.data.title}`}>Share</button>
-                {!news && sessions.length > 0 && <a href={`/calendar/${article.slug}.ics`} download aria-label={`Download date reminder for ${article.data.title}`}>Calendar</a>}
+                <a class="discovery-primary" data-story href={destination}>{news ? 'Read story →' : recurring ? 'Schedule →' : 'Details →'}</a>
+                {news && sourceLink && <a href={sourceLink}>{article.data.sourceName || 'Source'} ↗</a>}
+                <button type="button" data-save={article.slug} aria-pressed="false" aria-label={`Save ${title}`}>Save</button>
+                <button type="button" data-share={destination} data-title={title} aria-label={`Share ${title}`}>Share</button>
+                {!news && !recurring && sessions.length > 0 && <a href={`/calendar/${article.slug}.ics`} download aria-label={`Download date reminder for ${title}`}>Calendar</a>}
               </div>
             </div>
           </article>;

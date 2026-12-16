@@ -148,10 +148,12 @@
 .story-content { padding-left:0 }
 .story-prose h2 { font:600 1.7rem/1.12 Georgia,serif; color:#123b40 }
 @media(max-width:780px) {
-  .story,.story:not(:has(.story-facts)) { display:flex; flex-direction:column; gap:1rem; align-items:stretch }
+  .story,.story:not(:has(.story-facts)) { display:flex; flex-direction:column; gap:.8rem; align-items:stretch }
   .story-heading { padding:0 }
   .story-heading h1 { font-size:clamp(1.8rem,8vw,2.65rem); line-height:1.05; margin:.45rem 0 0; text-wrap:pretty }
+  .story-art { border-radius: 12px; }
   .story-art img { max-height:none; aspect-ratio:1216/704 }
+  .story:has(.story-art) .story-facts { border-top: 0; }
   .story-facts { padding:0 0 .75rem; border-radius:0; box-shadow:none; background:transparent; border-inline:none }
   .story-facts dl>div { padding:.55rem 0; grid-template-columns:3rem 1fr; gap:.35rem }
   .story-facts dd { font-size:.91rem }

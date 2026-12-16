@@ -52,6 +52,7 @@ const schema = upcoming.filter(() => data.venue && data.address).map(s => ({
         <h1>{data.title}</h1>
         {!isEvent && <p class="story-deck">{data.excerpt}</p>}
       </header>
+      {data.coverImage && <div class="story-art"><ResponsiveCover src={data.coverImage} alt="" loading="eager" sizes="(max-width: 780px) 94vw, 640px" /></div>}
       {isEvent && <aside class="story-facts" aria-labelledby="story-facts-heading">
         <h2 id="story-facts-heading" class="sr-only">At a glance</h2>
         <dl>
@@ -82,7 +83,6 @@ const schema = upcoming.filter(() => data.venue && data.address).map(s => ({
         <p id="action-status" class="story-save-status" role="status"></p>
         <p class="plan-note">Saved plans stay in this browser.</p>
       </aside>}
-      {data.coverImage && <div class="story-art"><ResponsiveCover src={data.coverImage} alt="" loading="eager" sizes="(max-width: 780px) 94vw, 640px" /></div>}
       <div class="story-content">
         <div class="story-prose"><Content /></div>
         <p class="credit">By {data.author} · <time datetime={data.date.toISOString()}>{published}</time></p>

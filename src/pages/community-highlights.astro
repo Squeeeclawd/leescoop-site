@@ -17,20 +17,23 @@ const events = activeArticles(await getCollection('articles'), now)
     && article.data.venue && article.data.sourceUrl?.startsWith('https://') && hasPublishedPrice(article))
   .map(article => {
     const sessions = eventSessionData(article);
-    return { slug:article.slug, data:article.data, href:articlePath(article), free:isFreeEvent(article), sessions, pick: weekendPick(sessions, weekend, 'all', now.getTime()) };
+    return { slug:article.slug, data:article.data, href:articlePath(article),
+      archivedIllustration: /^\*?Archived [^\n;]*illustration; not a photograph/im.test(article.body), free:isFreeEvent(article), sessions, pick: weekendPick(sessions, weekend, 'all', now.getTime()) };
   }).filter(row => row.sessions.length);
 const recurring = recurringOccurrences(now).filter(row =>
   row.town === 'Fort Myers' && /^free\b|\$\d/i.test(row.cost)
   && !events.some(a => a.data.sourceUrl === row.organizerUrl && a.sessions.some(s => s.startKey === row.session.startKey))
 ).map(row => ({
+  archivedIllustration:row.archivedIllustration,
   slug:'guide-' + row.href.split('#')[1] + '-' + row.session.startKey, href:row.href,
   data:{ title:row.name, venue:row.venue, address:row.address, sourceUrl:row.organizerUrl, cost:row.cost,
-    coverImage:row.name === 'Alliance Morning Market' ? '/covers/alliance-morning-market-august-2026.png' : undefined },
+    coverImage:row.coverImage },
   free:/^free\b/i.test(row.cost), sessions:[row.session], pick:weekendPick([row.session], weekend, 'all', now.getTime())
 }));
 const candidates = [...events, ...recurring]
   .sort((a, b) => (a.pick?.order ?? Infinity) - (b.pick?.order ?? Infinity));
 const count = candidates.filter(row => row.pick).length;
+const firstCover = candidates.find(row => row.pick && row.data.coverImage)?.slug;
 ---
 <BaseLayout title="Fort Myers this weekend | LeeScoop" description="From r/FortMyers to real life. Pick a Fort Myers weekend outing, check the time and price, and invite someone along." image="/branding/leescoop-social-art.png" imageWidth={1254} imageHeight={1254}>
   <div class="discovery-shell">
@@ -39,10 +42,13 @@ const count = candidates.filter(row => row.pick).length;
     <main class="homepage-main discovery weekend-edition">
       <header class="weekend-heading">
         <div>
-          <p class="edition-dateline">Fort Myers this weekend <span aria-hidden="true">/</span> <time data-weekend-date>{weekendLabel(weekend)}</time></p>
-          <h1 class="discovery-heading">From r/FortMyers <em>to real life.</em></h1>
+          <div class="guide-topline">
+            <a href="/#browse">← All events</a>
+            <p class="edition-dateline"><span class="desktop-copy">Fort Myers this weekend <span aria-hidden="true">/</span></span> <time data-weekend-date>{weekendLabel(weekend)}</time></p>
+          </div>
+          <h1 class="discovery-heading"><span class="desktop-copy">From r/FortMyers <em>to real life.</em></span><span class="phone-copy">Fort Myers <em>this weekend</em></span></h1>
         </div>
-        <p class="weekend-intro">Pick an event and ask, <strong>“Who’s in?”</strong></p>
+        <p class="weekend-intro"><span class="desktop-copy">Pick an event and ask, <strong>“Who’s in?”</strong></span><span class="phone-copy">From r/FortMyers to real life.</span></p>
       </header>
       <div class="weekend-controls discovery-dates" role="group" aria-label="Filter Fort Myers weekend picks" hidden>
         <button type="button" data-day="all" aria-pressed="true">Both days</button>
@@ -52,24 +58,25 @@ const count = candidates.filter(row => row.pick).length;
       </div>
       <p class="weekend-count" role="status" data-pick-count>{pickCount(count, 'all', false)}</p>
       <section class="weekend-list" id="picks" aria-label="Fort Myers outings" tabindex="-1">
-        {candidates.map(({ slug, data, href, free, sessions, pick }) => (
+        {candidates.map(({ slug, data, href, free, sessions, pick, archivedIllustration }) => (
           <article id={'listing-' + slug} class="weekend-pick" data-sessions={JSON.stringify(sessions)} data-free={String(free)} hidden={!pick}>
             <div>
               <p class="pick-when" data-pick-when>{pick?.label}</p>
               <h2><a data-story href={href}>{data.title}</a></h2>
-              <p>{data.venue}</p>
-              {data.address && <p>{data.address}</p>}
+              <p class="pick-venue">{data.venue}</p>
+              {data.address && <p class="pick-address">{data.address}</p>}
               <p class="pick-price">{data.cost}</p>
               <div class="pick-links">
                 <button type="button" hidden class="invite-action" data-invite={data.venue} data-title={data.title}
                   data-share={new URL(href, Astro.site).href} aria-label={'Invite someone to ' + data.title}>Invite someone</button>
                 <a href={data.sourceUrl} aria-label={'Organizer for ' + data.title}>Organizer <span aria-hidden="true">↗</span></a>
-                <a data-story href={href} aria-label={'Details for ' + data.title}>Event details <span aria-hidden="true">→</span></a>
+                <a data-story href={href} aria-label={'Details for ' + data.title}><span class="desktop-copy">Event details</span><span class="phone-copy">Details</span> <span aria-hidden="true">→</span></a>
               </div>
               <p class="invite-result" role="status" data-invite-result></p>
             </div>
             {data.coverImage && <a class="pick-art" href={href} data-story tabindex="-1" aria-hidden="true">
-              <ResponsiveCover src={data.coverImage} alt="" loading="lazy" width={1216} height={704} sizes="(max-width: 640px) 84px, 255px" />
+              <ResponsiveCover src={data.coverImage} alt="" loading={slug === firstCover ? 'eager' : 'lazy'} width={1216} height={704} sizes="(max-width: 760px) calc(100vw - 32px), 255px" />
+              {archivedIllustration && <span class="pick-art-label">Archive illustration</span>}
             </a>}
           </article>
         ))}

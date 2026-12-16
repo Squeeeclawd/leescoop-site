@@ -46,9 +46,12 @@ const current = (href: string) => Astro.url.pathname === href ||
           </div>
         </div>
         <details class="mobile-nav-details">
-          <summary aria-label="Navigation menu">Menu</summary>
+          <summary aria-label="Navigation menu"><span>Menu</span><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></summary>
           <nav class="mobile-nav" aria-label="Mobile primary">
-            {links.map(([href, label]) => (
+            {[
+              ['/', 'All events'], ['/community-highlights/', 'Fort Myers this weekend'],
+              ['/recurring/', 'Recurring events'], ...links.slice(2)
+            ].map(([href, label]) => (
               <a href={href} class:list={{'nav-feature-event': href === '/feature-event/'}} aria-current={current(href) ? 'page' : undefined}>{label}</a>
             ))}
           </nav>
@@ -103,5 +106,20 @@ const current = (href: string) => Astro.url.pathname === href ||
     .site-header .brand-logo-link { width: min(35vw, 8rem); }
     .site-header .home-brand-row:has([data-header-authed]:not([hidden])) { flex-wrap: wrap; }
     .site-header .header-account:has([data-header-authed]:not([hidden])) { max-width: 100%; }
+  }
+  .mobile-nav-details summary svg { display: none; }
+  @media (max-width: 760px) {
+    .site-header.home-header-strip .home-header-grid { padding-block: 7px; }
+    .site-header.home-header-strip .home-brand-row { gap: 4px; }
+    .site-header.home-header-strip .brand-logo-link { width: clamp(120px, 39vw, 154px); }
+    .site-header.home-header-strip .header-login summary,
+    .site-header.home-header-strip .mobile-nav-details summary {
+      background: transparent; color: #123b40; border: 0; box-shadow: none; min-height: 44px;
+      display: flex; align-items: center; justify-content: center; font: 650 .89rem/1.2 system-ui,sans-serif;
+    }
+    .site-header .mobile-nav-details summary { width: 44px; padding: 0; }
+    .site-header .mobile-nav-details summary::after, .site-header .mobile-nav-details summary span { display: none; }
+    .site-header .mobile-nav-details summary svg { display: block; }
+    .site-header .mobile-nav-details[open] summary { background: #dce9e1; }
   }
 </style>

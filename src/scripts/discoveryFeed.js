@@ -12,6 +12,8 @@ import { sessionInWindow, sessionDateText } from '../lib/eventSessions.ts';
   const refinements = document.querySelector('.active-refinements');
   const refinementButtons = Array.from(document.querySelectorAll('[data-clear-refinement]'));
   const dateButtons = Array.from(document.querySelectorAll('[data-filter-date-window]'));
+  const monthPicker = document.getElementById('feed-month');
+  const validMonth = value => !!value && !!monthPicker && Array.from(monthPicker.options).some(option => option.value === value);
   const freeButton = document.getElementById('free-filter');
   const savedButton = document.getElementById('saved-filter');
   const savedOnly = () => savedButton?.getAttribute('aria-pressed') === 'true';
@@ -24,6 +26,8 @@ import { sessionInWindow, sessionDateText } from '../lib/eventSessions.ts';
     search: tile.getAttribute('data-search') || '',
     free: tile.getAttribute('data-free') === 'true',
     cutoff: Date.parse(tile.getAttribute('data-active-until') || '') || Infinity,
+    runStart: tile.getAttribute('data-run-start'),
+    runEnd: tile.getAttribute('data-run-end'),
     sessions: JSON.parse(tile.getAttribute('data-sessions') || '[]')
   }));
   const initialWindow = document.querySelector('[data-homepage-root]')?.getAttribute('data-initial-window') || '';
@@ -37,7 +41,7 @@ import { sessionInWindow, sessionDateText } from '../lib/eventSessions.ts';
     state.category = filterPills.some(pill => pill.getAttribute('data-filter-category') === area) ? area : '';
     state.kind = params.get('kind') === 'news' ? 'news' : 'event';
     const when = params.get('when');
-    state.dateWindow = dateButtons.some(button => button.getAttribute('data-filter-date-window') === when) ? when : initialWindow;
+    state.dateWindow = validMonth(when) || dateButtons.some(button => button.getAttribute('data-filter-date-window') === when) ? when : initialWindow;
     if (state.kind === 'news' || when === 'all') state.dateWindow = '';
     state.query = params.get('q') || '';
     state.free = state.kind === 'event' && params.get('free') === '1';
@@ -66,6 +70,15 @@ import { sessionInWindow, sessionDateText } from '../lib/eventSessions.ts';
   function applyFilters() {
     const now = new Date();
     const windows = dateWindowsAt(now);
+    const month = validMonth(state.dateWindow) ? state.dateWindow : '';
+    if (monthPicker) {
+      monthPicker.hidden = state.kind !== 'event';
+      monthPicker.value = month;
+    }
+    if (month) {
+      const end = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0));
+      windows[month] = {start: month + '-01', end: end.toISOString().slice(0, 10)};
+    }
     const query = state.query.trim().toLowerCase();
     const active = cards.filter(card => card.cutoff > now.getTime() && (!query || card.search.includes(query)));
     const sessionFor = (card, when) => {
@@ -74,7 +87,8 @@ import { sessionInWindow, sessionDateText } from '../lib/eventSessions.ts';
     };
     const matches = (card, area, kind, when) =>
       (!area || card.category === area || card.group === area) && card.kind === kind &&
-      (kind === 'news' || ((!state.free || card.free) && (!when || sessionFor(card, when))));
+      (kind === 'news' || ((!state.free || card.free) && (!when || sessionFor(card, when) ||
+        (month && when === month && card.runStart && card.runStart <= windows[month].end && card.runEnd >= windows[month].start))));
     const shown = active.filter(card => matches(card, state.category, state.kind, state.dateWindow));
     const visibleCount = shown.length;
     const visible = new Set(shown);
@@ -117,8 +131,8 @@ import { sessionInWindow, sessionDateText } from '../lib/eventSessions.ts';
       const area = button.getAttribute('data-filter-category');
       const kind = button.getAttribute('data-filter-kind');
       const when = button.getAttribute('data-filter-date-window');
-      const selected = area ? state.category === area : kind ? state.kind === kind : state.dateWindow === when;
-      const count = counted.filter(card => matches(card, area || state.category, kind || (when ? 'event' : state.kind), when || state.dateWindow)).length;
+      const selected = area ? state.category === area : kind ? state.kind === kind : state.kind === 'event' && state.dateWindow === when;
+      const count = counted.filter(card => matches(card, area || state.category, kind || (when !== null ? 'event' : state.kind), when ?? state.dateWindow)).length;
       const badge = button.querySelector('[data-count-for], [data-count-kind], [data-count-date-window]');
       if (badge) badge.textContent = String(count);
       if (area) button.hidden = !count && !selected;
@@ -177,7 +191,7 @@ import { sessionInWindow, sessionDateText } from '../lib/eventSessions.ts';
       event.preventDefault();
       const dateWindow = dateButton.getAttribute('data-filter-date-window') || '';
       state.dateWindow = state.dateWindow === dateWindow ? '' : dateWindow;
-      if (state.dateWindow) state.kind = 'event';
+      state.kind = 'event';
       updateView();
       return;
     }
@@ -193,6 +207,12 @@ import { sessionInWindow, sessionDateText } from '../lib/eventSessions.ts';
       if (searchInput.closest('details')?.open) searchInput.focus();
       else kindButtons[0]?.focus();
     }
+  });
+
+  monthPicker?.addEventListener('change', () => {
+    state.dateWindow = monthPicker.value;
+    state.kind = 'event';
+    updateView();
   });
 
   searchInput.addEventListener('input', () => {

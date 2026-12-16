@@ -35,9 +35,42 @@ export function recurringOccurrences(now = siteNow(), days = 14) {
       if (!row) continue;
       const session = serializeSession(localSession(row));
       if (session.endsAt <= now.getTime()) continue;
-      const {name, town, venue, address, organizerUrl, cost = ''} = event;
-      occurrences.push({name, town, venue, address, organizerUrl, cost, session, href: '/recurring/#' + slugifyLabel(name)});
+      const {name, town, venue, address, organizerUrl, cost = '', coverImage, archivedIllustration = false} = event;
+      occurrences.push({name, town, venue, address, organizerUrl, cost, coverImage, archivedIllustration, session, href: '/recurring/#' + slugifyLabel(name)});
     }
   }
   return occurrences.sort((a, b) => a.session.startsAt - b.session.startsAt || a.name.localeCompare(b.name));
+}
+
+// Include every published date and seasonal rule. Year-round weekly rules
+// roll forward to at least the next month on each build.
+export function upcomingRecurringDates(now = siteNow()) {
+  const today = Date.parse(leeCountyDateKey(now) + 'T00:00Z');
+  let last = today + 27 * 86_400_000;
+  for (const event of recurringGuide(now)) {
+    const key = event.confirmedThrough;
+    if (key) {
+      const end = key.length === 7
+        ? Date.UTC(Number(key.slice(0, 4)), Number(key.slice(5)), 0)
+        : Date.parse(key + 'T00:00Z');
+      last = Math.max(last, end);
+    }
+    for (const row of event.dates ?? []) last = Math.max(last, Date.parse(row.date + 'T00:00Z'));
+  }
+  return recurringOccurrences(now, 1 + Math.round((last - today) / 86_400_000));
+}
+
+export function recurringSeries(now = siteNow()) {
+  const rows = upcomingRecurringDates(now);
+  const series = new Map<string, Omit<(typeof rows)[number], 'session'> & {
+    slug: string;
+    sessions: (typeof rows)[number]['session'][];
+  }>();
+  for (const { session, ...row } of rows) {
+    const slug = 'series-' + slugifyLabel(row.name);
+    const entry = series.get(slug) ?? { ...row, slug, sessions: [] as typeof session[] };
+    entry.sessions.push(session);
+    series.set(slug, entry);
+  }
+  return [...series.values()];
 }
