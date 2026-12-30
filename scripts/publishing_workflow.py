@@ -49,6 +49,7 @@ QUALITY_COMMANDS = (
     ("node", "scripts/test_related_events.mjs"),
     ("npm", "run", "quality"),
     ("node", "scripts/test_all_event_coverage.mjs"),
+    (sys.executable, "-B", "scripts/check_rendered_sources.py"),
 )
 
 

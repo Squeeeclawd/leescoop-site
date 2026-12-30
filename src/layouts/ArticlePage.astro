@@ -102,6 +102,8 @@ const schema = upcoming.filter(() => data.venue && data.address).map(s => ({
       <div class="story-content">
         <div class="story-prose"><Content /></div>
         <p class="credit">By {data.author} · <time datetime={data.date.toISOString()}>{published}</time></p>
+        {isEvent && data.sourceUrl && organizer !== data.sourceUrl &&
+          <a class="source-link" href={data.sourceUrl}>View the full calendar at {data.sourceName || 'the organizer’s site'} ↗</a>}
         {!isEvent && data.sourceUrl && <a class="source-link" href={data.sourceUrl}>Read the original at {data.sourceName || 'the source'} ↗</a>}
         <div class="story-share"><p>{isEvent && current && !data.eventStatus ? 'Who’s in?' : 'Pass along the scoop'}</p><ShareButton title={data.title} url={shareUrl} /></div>
         <a class="story-back" data-return href={isEvent && data.city ? cityHref : '/#browse'}>← {isEvent && data.city ? 'More in '+data.city : 'Explore Lee County'}</a>
