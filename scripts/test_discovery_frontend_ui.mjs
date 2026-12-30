@@ -30,9 +30,10 @@ const ids = Object.fromEntries(['home-filter-input','filter-search-form','filter
 ids['feed-month'] = new Element({id:'feed-month'});
 ids['feed-month'].options = [{value:''}, {value:'2026-09'}, {value:'2026-10'}];
 const area = new Element({'data-filter-category':'Cape Coral','data-filter-pill':'Cape Coral'});
+const fortMyers = new Element({'data-filter-category':'Fort Myers','data-filter-pill':'Fort Myers'});
 const chips = ['category','query'].map(key => new Element({'data-clear-refinement':key}));
 const handlers = {};
-const document = {hidden:false, dispatchEvent() {}, querySelectorAll(sel) { return ({'.home-tile':tiles,'[data-filter-date-window]':dates,'[data-filter-kind]':kinds,'[data-filter-pill]':[area],'[data-clear-refinement]':chips})[sel] ?? []; }, querySelector(){ return null; }, getElementById(id){ return ids[id]; }, addEventListener(k,f){ handlers[k]=f; }};
+const document = {hidden:false, dispatchEvent() {}, querySelectorAll(sel) { return ({'.home-tile':tiles,'[data-filter-date-window]':dates,'[data-filter-kind]':kinds,'[data-filter-pill]':[area,fortMyers],'[data-clear-refinement]':chips})[sel] ?? []; }, querySelector(){ return null; }, getElementById(id){ return ids[id]; }, addEventListener(k,f){ handlers[k]=f; }};
 const filterWindow = discoveryTestWindow(handlers);
 runDiscovery({Event: class {}, document, window: filterWindow, URL, Date: Clock, Intl, HTMLElement: Element, HTMLInputElement: Element, HTMLFormElement: Element, HTMLButtonElement: Element});
 const shown = () => tiles.flatMap((t,i)=>t.hidden?[]:[i]);
@@ -78,6 +79,16 @@ assert.deepEqual(shown(), [1], 'a shared weekend search restores the matching li
 assert.equal(ids['home-filter-input'].value, 'market');
 click(ids['filter-clear-all']);
 assert.equal(filterWindow.location.href, 'https://leescoop.com/?ref=newsletter#browse', 'reset removes only owned parameters');
+assert.doesNotMatch(source, /id="fort-myers"/, 'towns belong in the area menu');
+click(fortMyers);
+assert.deepEqual(shown(), [0], 'Fort Myers remains available through the area menu');
+assert.equal(new URL(filterWindow.location.href).searchParams.get('area'), 'Fort Myers');
+click(chips[0]);
+assert.deepEqual(shown(), [0,1], 'removing the area shows the full county');
+filterWindow.location.href = 'https://leescoop.com/?area=Fort+Myers#browse';
+handlers.popstate();
+assert.deepEqual(shown(), [0], 'shared Fort Myers links still work');
+assert.equal(chips[0].attrs['aria-label'], 'Remove area filter: Fort Myers');
 filterWindow.location.href = 'https://leescoop.com/?area=Cape+Coral&q=market&when=weekend';
 handlers.popstate();
 assert.equal(chips[0].attrs['aria-label'], 'Remove area filter: Cape Coral');

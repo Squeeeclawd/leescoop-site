@@ -146,8 +146,7 @@ function tileSearch(article: typeof visible[number]) {
       <div class="discovery-dates" role="group" aria-label="Event date filters (America/New_York)">
         {dateWindowStats.map(item => <button type="button" class="date-window-filter" data-filter-date-window={item.window} aria-pressed={item.window === (todayEdition ? 'today' : '') ? 'true' : 'false'} title={item.help}>{item.window === 'next14' ? <><span class="wide-label">Next</span>14 days</> : item.window === 'weekend' ? <><span class="wide-label">This</span>Weekend</> : item.label} <span data-count-date-window={item.window}>0</span></button>)}
       </div>
-      <div class="outing-filters" role="group" aria-label="Where and what">
-        <button type="button" id="fort-myers" aria-pressed="false" title="Toggle Fort Myers only">Fort Myers</button>
+      <div class="outing-filters" role="group" aria-label="More event filters">
         <button type="button" class="date-window-filter" data-filter-date-window="next14" aria-pressed="false">14 days</button>
         <button type="button" id="free-filter" aria-pressed="false">Free</button>
         <select id="outing-kind" aria-label="Type of outing">

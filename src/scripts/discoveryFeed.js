@@ -12,7 +12,6 @@ import { sessionInWindow, sessionDateText } from '../lib/eventSessions.ts';
   const refinements = document.querySelector('.active-refinements');
   const refinementButtons = Array.from(document.querySelectorAll('[data-clear-refinement]'));
   const dateButtons = Array.from(document.querySelectorAll('[data-filter-date-window]'));
-  const town = document.getElementById('fort-myers');
   const outing = document.getElementById('outing-kind');
   const dateInput = document.getElementById('feed-day');
   const plannerLink = document.getElementById('group-plans');
@@ -88,11 +87,6 @@ import { sessionInWindow, sessionDateText } from '../lib/eventSessions.ts';
       dateInput.value = validDay(state.dateWindow) ? state.dateWindow : '';
     }
     if (plannerLink) plannerLink.hidden = !savedOnly();
-    if (town) {
-      town.setAttribute('aria-pressed', String(state.category === 'Fort Myers'));
-      town.textContent = state.category === 'Fort Myers' ? 'All Lee County' : 'Fort Myers';
-      town.title = state.category === 'Fort Myers' ? 'Show all Lee County' : 'Limit to Fort Myers';
-    }
     if (outing) outing.value = state.type;
     if (monthPicker) {
       monthPicker.hidden = state.kind !== 'event';
@@ -190,11 +184,6 @@ import { sessionInWindow, sessionDateText } from '../lib/eventSessions.ts';
   document.addEventListener('click', (event) => {
     const target = event.target;
     if (!(target instanceof HTMLElement)) return;
-    if (target === town) {
-      state.category = state.category === 'Fort Myers' ? '' : 'Fort Myers';
-      updateView();
-      return;
-    }
     if (target === freeButton) {
       state.free = !state.free;
       state.kind = 'event';
