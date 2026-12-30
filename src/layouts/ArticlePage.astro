@@ -3,17 +3,20 @@ import { render, type CollectionEntry } from 'astro:content';
 import SubpageLayout from '@/layouts/SubpageLayout.astro';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
+import StoryNotice from '@/components/StoryNotice.astro';
+import '@/styles/showtimes.css';
 import ShareButton from '@/components/ShareButton.astro';
 import Comments from '@/components/Comments.astro';
 import ResponsiveCover from '@/components/ResponsiveCover.astro';
 import { makePlannerEntry } from '@/lib/planner';
-import { articlePath, eventSessionData, LEE_COUNTY_TIME_ZONE, siteNow } from '@/lib/content';
+import { organizerLink, articlePath, eventSessionData, LEE_COUNTY_TIME_ZONE, siteNow } from '@/lib/content';
 import { sessionDateText } from '@/lib/eventSessions';
 
 interface Props { article: CollectionEntry<'articles'>; }
 const { article } = Astro.props;
 const { Content } = await render(article);
 const { data } = article;
+const organizer = organizerLink(article);
 const isEvent = data.contentKind === 'event';
 const now = siteNow();
 const event = isEvent ? makePlannerEntry(article, now) : null;
@@ -43,7 +46,8 @@ const schema = upcoming.filter(() => data.venue && data.address).map(s => ({
       {data.city && isEvent && <><span aria-hidden="true">/</span><a href={cityHref}>{data.city}</a></>}
     </nav>
     <article class="story" data-pagefind-body data-event-ends={event?.endsAt ?? undefined}
-      data-sessions={JSON.stringify(upcoming)} data-status={data.eventStatus}>
+      data-sessions={JSON.stringify(upcoming)} data-status={data.eventStatus}
+      data-multiple={sessions.length > 1 ? 'true' : undefined} data-story-url={shareUrl} data-slug={article.slug}>
       <header class="story-heading">
         <div class="story-kicker">
           <span class="story-kind" data-pagefind-filter={isEvent ? 'Type:Events' : 'Type:Local news'}>{isEvent ? status : 'Local news'}</span>
@@ -51,6 +55,7 @@ const schema = upcoming.filter(() => data.venue && data.address).map(s => ({
         </div>
         <h1>{data.title}</h1>
         {!isEvent && <p class="story-deck">{data.excerpt}</p>}
+        <StoryNotice article={article} />
       </header>
       {data.coverImage && <div class="story-art"><ResponsiveCover src={data.coverImage} alt="" loading="eager" sizes="(max-width: 780px) 94vw, 640px" /></div>}
       {isEvent && <aside class="story-facts" aria-labelledby="story-facts-heading">
@@ -59,10 +64,19 @@ const schema = upcoming.filter(() => data.venue && data.address).map(s => ({
           <div><dt>When</dt><dd>
             <strong class="event-dateline" data-pagefind-meta="when">{current ? sessionDateText(current) : event?.dateText}</strong>
             <span class="fact-detail" data-time>{current?.timeLabel || (current ? 'Check with the organizer for hours' : !ended && !data.eventStatus ? 'Select dates · Confirm the schedule before visiting' : '')}</span>
-            {upcoming.length > 1 && <details data-other-sessions>
-              <summary>More dates</summary>
-              <ul>{upcoming.map(s => <li data-start={s.startsAt} hidden={s === current}>{sessionDateText(s)} {s.timeLabel}</li>)}</ul>
-            </details>}
+            {upcoming.length > 0 && <p class="show-warning" role="status" data-show-warning hidden></p>}
+            {upcoming.length > 0 && <label class="show-choice" hidden>
+              <span>Choose a date and time</span>
+              <select data-show-picker>
+                <option value="" disabled>Choose another time</option>
+                {upcoming.map(s => <option value={s.startsAt}>{sessionDateText(s)} · {s.timeLabel || 'Hours unconfirmed'}</option>)}
+              </select>
+            </label>}
+            {upcoming.length > 1 && <noscript>
+              <details><summary>More dates</summary>
+                <ul>{upcoming.slice(1).map(s => <li>{sessionDateText(s)} {s.timeLabel}</li>)}</ul>
+              </details>
+            </noscript>}
           </dd></div>
           {(data.venue || data.location || data.city || data.address) && <div>
             <dt>Where</dt><dd>{data.venue || data.location || data.city}
@@ -72,14 +86,16 @@ const schema = upcoming.filter(() => data.venue && data.address).map(s => ({
           </div>}
           <div><dt>Cost</dt><dd>{data.cost || 'Check admission with the organizer'}</dd></div>
         </dl>
-        {data.sourceUrl && <div class="story-source"><a class="story-source-button" href={data.sourceUrl}>Visit event website <span aria-hidden="true">↗</span></a></div>}
+        {data.sourceUrl && <div class="story-source"><a class="story-source-button" href={organizer}>{organizer !== data.sourceUrl ? "Check price and registration" : "Visit event website"} <span aria-hidden="true">↗</span></a></div>}
         <div class="story-save-actions" data-pagefind-ignore>
-          {current && event?.calendarHref && <a data-reminder download href={event.calendarHref}>Add to calendar</a>}
+          {current && event?.calendarHref && <a data-reminder download href={event.calendarHref}>{sessions.length > 1 ? 'Calendar for all dates' : 'Add to calendar'}</a>}
           {!data.eventStatus && !ended && <button type="button" hidden data-save={article.slug} aria-pressed="false">Save</button>}
           {current && !data.eventStatus && <button type="button" hidden class="invite-action" data-share={shareUrl}
             data-invite={data.venue || data.location || data.city || ''} data-title={data.title}>Invite someone</button>}
           <a href="/planner/">My planner →</a>
         </div>
+        {sessions.length > 1 && current && event?.calendarHref &&
+          <a class="calendar-all" data-all-reminders hidden download href={event.calendarHref}>Download all dates instead</a>}
         <p id="action-status" class="story-save-status" role="status"></p>
         <p class="plan-note">Saved plans stay in this browser.</p>
       </aside>}
@@ -98,13 +114,13 @@ const schema = upcoming.filter(() => data.venue && data.address).map(s => ({
 
 <script>
   import '@/lib/discoveryActions';
-  import { sessionDateText, type EventSessionData } from '@/lib/eventSessions';
+  import { initShowPicker } from '@/scripts/showPicker';
   try {
     const raw = sessionStorage.getItem('leescoop-return');
     if (raw) {
       const dest = new URL(raw, location.origin);
       const here = location.pathname.split('/').filter(Boolean).pop();
-      if (dest.origin === location.origin && ['/', '/today/', '/community-highlights/'].includes(dest.pathname)
+      if (dest.origin === location.origin && ['/', '/today/', '/community-highlights/', '/this-week/'].includes(dest.pathname)
           && (!dest.hash || dest.hash === '#browse' || (here && dest.hash.endsWith(here)))) {
         document.querySelectorAll<HTMLAnchorElement>('[data-return]').forEach(a => {
           a.href = dest.href;
@@ -114,34 +130,5 @@ const schema = upcoming.filter(() => data.venue && data.address).map(s => ({
     }
   } catch { /* Default links work without storage. */ }
   const story = document.querySelector<HTMLElement>('.story[data-event-ends]');
-  const sessions: EventSessionData[] = JSON.parse(story?.dataset.sessions || '[]');
-  const saveButton = document.querySelector<HTMLButtonElement>('.story-save-actions [data-save]');
-  if (saveButton) saveButton.hidden = false;
-  const refreshEventStatus = () => {
-    if (!story || story.dataset.status) return;
-    const now = Date.now();
-    const upcoming = sessions.filter(s => s.endsAt > now);
-    const next = upcoming[0];
-    const invite = story.querySelector<HTMLButtonElement>('[data-invite]');
-    if (invite) {
-      invite.hidden = !next;
-      if (next) invite.dataset.when = [sessionDateText(next), next.timeLabel].filter(Boolean).join(' · ');
-    }
-    if (next) {
-      story.querySelector('.event-dateline')!.textContent = sessionDateText(next);
-      story.querySelector('[data-time]')!.textContent = next.timeLabel || 'Check with the organizer for hours';
-      const more = story.querySelector<HTMLElement>('[data-other-sessions]');
-      if (more) {
-        more.hidden = upcoming.length < 2;
-        more.querySelectorAll<HTMLElement>('li').forEach(li => { li.hidden = Number(li.dataset.start) <= next.startsAt; });
-      }
-    } else if (now >= Number(story.dataset.eventEnds)) {
-      story.querySelector('.story-kind')!.textContent = 'Past event';
-      story.querySelectorAll('[data-reminder],.event-map,[data-other-sessions],[data-save]').forEach(el => el.remove());
-    }
-  };
-  refreshEventStatus();
-  window.addEventListener('pageshow', refreshEventStatus);
-  document.addEventListener('visibilitychange', refreshEventStatus);
-  if (story) window.setInterval(refreshEventStatus, 60000);
+  if (story) initShowPicker(story);
 </script>

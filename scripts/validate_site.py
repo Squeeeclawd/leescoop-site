@@ -25,7 +25,7 @@ PUBLIC = ROOT / "public"
 FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n", re.S)
 
 ALLOWED_KEYS = {
-    "title", "date", "updatedDate", "draft", "featured", "pinned", "ticker", "tickerRank",
+    "title", "date", "newsEndsOn", "updatedDate", "draft", "featured", "pinned", "ticker", "tickerRank",
     "category", "tags", "excerpt", "coverImage", "author", "contentKind", "sourceType",
     "contentType", "eventDate", "eventEndDate", "eventTime", "city", "location", "venue",
     "address", "mapStops", "audience", "cost", "sourceName", "sourceUrl", "sourceImageUrl", "verificationUrl",

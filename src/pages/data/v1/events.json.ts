@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
-import { activeArticles, articlePath, eventSessionData, isFreeEvent, hasPublishedPrice, siteNow, leeCountyDateKey, LEE_COUNTY_TIME_ZONE } from '@/lib/content';
+import { outingTypes } from '@/lib/outings';
+import { organizerLink, activeArticles, articlePath, eventSessionData, isFreeEvent, hasPublishedPrice, siteNow, leeCountyDateKey, LEE_COUNTY_TIME_ZONE } from '@/lib/content';
 import { upcomingRecurringDates } from '@/lib/recurring';
 import { makePlannerEntry } from '@/lib/planner';
 
@@ -16,7 +17,8 @@ export const GET: APIRoute = async ({site}) => {
       return {
         id: slug, title: data.title, url: url(articlePath(article)), summary: data.excerpt,
         city: data.city, venue: data.venue, address: data.address, directions: plan.mapHref,
-        image: url(data.coverImage), organizerUrl: data.sourceUrl, cost: data.cost,
+        image: url(data.coverImage), organizerUrl: organizerLink(article), sourceUrl: data.sourceUrl, cost: data.cost,
+        outings: outingTypes(data.title, data.tags, data.audience || '', data.category),
         priceKnown: hasPublishedPrice(article), free: isFreeEvent(article),
         ...(data.eventDate && !eventSessionData(article).length && {
           scheduleStart: leeCountyDateKey(data.eventDate),

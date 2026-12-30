@@ -1,3 +1,4 @@
+import { datedPath, freshResponse } from './_lib/freshness.js';
 import { json } from './_lib/http.js';
 
 export async function onRequest(context) {
@@ -9,7 +10,9 @@ export async function onRequest(context) {
       legacy.pathname = '/' + match[1] + '/';
       return Response.redirect(legacy.href, 301);
     }
-    return await context.next();
+    if (method !== 'GET' || !datedPath(legacy.pathname)) return await context.next();
+    const response = await context.next();
+    return await freshResponse(response, legacy.pathname);
   } catch (error) {
     const url = new URL(context.request.url);
     const isApi = url.pathname.startsWith('/api/');

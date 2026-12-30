@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Header from '@/components/Header.astro';
+import GroupChooser from '@/components/GroupChooser.astro';
 import Footer from '@/components/Footer.astro';
 import { isPublished, siteNow } from '@/lib/content';
 import { makePlannerEntry } from '@/lib/planner';
@@ -18,7 +19,7 @@ const entries = [
 const sections = [
   { key: 'upcoming', title: 'Upcoming events' },
   { key: 'reading', title: 'Saved reading' },
-  { key: 'unavailable', title: 'Sold out or cancelled' },
+  { key: 'unavailable', title: 'Unavailable events' },
   { key: 'past', title: 'Past events' }
 ] as const;
 ---
@@ -30,7 +31,7 @@ const sections = [
       <header class="planner-heading">
         <a href="/">← Back to events &amp; local news</a>
         <h1>My <em>planner.</em></h1>
-        <p>Your saved outings and stories stay on this browser. No account needed.</p>
+        <p>Saved plans stay in this browser. Share just the outings you choose, with no account needed.</p>
       </header>
       <noscript><p>Turn on JavaScript to load your saved plans, or <a href="/">browse events</a>.</p></noscript>
       <p class="storage-warning" data-storage-warning role="status"></p>
@@ -44,13 +45,14 @@ const sections = [
         <a class="planner-link" href="/#browse">Browse events →</a>
       </div>
       <p data-count role="status" aria-live="polite"></p>
+      <GroupChooser />
       {sections.map(({key, title}) => (
         <section data-section={key} aria-labelledby={key} hidden>
           <div class="plan-section-heading">
             <h2 id={key}>{title}</h2>
             {key === 'upcoming' && <button type="button" class="plan-print" data-print>Print itinerary</button>}
           </div>
-          {key === 'upcoming' && <p><span class="calendar-help">Calendar downloads include each confirmed date in the series. </span>Check with the organizer for times and availability.</p>}
+          {key === 'upcoming' && <p><span class="calendar-help">A saved showtime adds one performance to your calendar. A saved run adds all confirmed dates. </span>Check with the organizer for times and availability.</p>}
           <ul></ul>
         </section>
       ))}
@@ -77,6 +79,7 @@ const sections = [
 <script>
   import { groupSavedPlans, type PlannerEntry } from '@/lib/planner';
   import { openSavedPlans, SAVED_PLANS_KEY } from '@/lib/savedPlans';
+  import { mountGroupChooser } from '@/lib/groupChooser';
 
   const root = document.querySelector<HTMLElement>('#planner')!;
   const entries: PlannerEntry[] = JSON.parse(root.querySelector('#plan-entries')!.textContent!);
@@ -84,7 +87,9 @@ const sections = [
   const warning = root.querySelector<HTMLElement>('[data-storage-warning]')!;
   const store = openSavedPlans(message => { warning.textContent = message; });
 
+  const updateChooser = mountGroupChooser(root);
   let lastRemoved: PlannerEntry | undefined;
+  let lastStart: number | undefined;
   const notice = root.querySelector<HTMLElement>('[data-notice]')!;
   const undo = notice.querySelector<HTMLButtonElement>('[data-undo]')!;
 
@@ -116,7 +121,8 @@ const sections = [
 
   let nextChange = Infinity;
   function render() {
-    const groups = groupSavedPlans(entries, store.slugs());
+    const groups = groupSavedPlans(entries, store.slugs(), new Date(), store.shows());
+    updateChooser(groups.upcoming);
     nextChange = Math.min(...groups.upcoming.map(entry =>
       entry.sessions?.find(row => row.endsAt > Date.now())?.endsAt ?? entry.endsAt ?? Infinity));
     root.toggleAttribute('data-has-itinerary', groups.upcoming.length > 0);
@@ -142,6 +148,7 @@ const sections = [
     const button = event.target.closest<HTMLButtonElement>('button[data-remove]');
     if (!button?.dataset.remove) return;
     lastRemoved = entries.find(entry => entry.slug === button.dataset.remove);
+    lastStart = store.shows().get(button.dataset.remove);
     store.remove(button.dataset.remove);
     render();
     undo.focus();
@@ -149,7 +156,7 @@ const sections = [
   undo.addEventListener('click', () => {
     if (!lastRemoved) return;
     const slug = lastRemoved.slug;
-    store.add(slug);
+    store.add(slug, lastStart);
     render();
     Array.from(root.querySelectorAll<HTMLButtonElement>('[data-remove]'))
       .find(button => button.dataset.remove === slug)?.closest('.plan-card')

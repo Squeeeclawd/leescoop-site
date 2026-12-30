@@ -241,5 +241,131 @@
       }
     ],
     "cost": "Free admission"
+  },
+  {
+    "name": "The Quill: A Writers Circle",
+    "town": "Fort Myers",
+    "venue": "Alliance for the Arts",
+    "address": "10091 McGregor Blvd., Fort Myers, FL 33919",
+    "cost": "Price not listed.",
+    "organizerUrl": "https://www.artinlee.org/calendar/2027-02/",
+    "confirmedThrough": "2027-03-04",
+    "dates": [
+      {
+        "date": "2027-02-04",
+        "start": "18:30",
+        "end": "21:00"
+      },
+      {
+        "date": "2027-02-18",
+        "start": "18:30",
+        "end": "21:00"
+      },
+      {
+        "date": "2027-03-04",
+        "start": "18:30",
+        "end": "21:00"
+      }
+    ],
+    "kind": "Creative groups",
+    "schedule": "Thursdays, Feb. 4, Feb. 18 and March 4, 6:30–9 p.m.",
+    "season": "Bring your fiction to a writers circle for critique and discussion.",
+    "exceptions": "",
+    "coverImage": "/covers/series-the-quill-a-writers-circle.png",
+    "verifiedOn": "2026-12-30"
+  },
+  {
+    "name": "Life Lounge",
+    "town": "Fort Myers",
+    "venue": "Alliance for the Arts",
+    "address": "10091 McGregor Blvd., Fort Myers, FL 33919",
+    "cost": "Price not listed.",
+    "organizerUrl": "https://www.artinlee.org/calendar/2027-02/",
+    "confirmedThrough": "2027-03-03",
+    "dates": [
+      {
+        "date": "2027-01-31",
+        "start": "13:00",
+        "end": "16:00"
+      },
+      {
+        "date": "2027-02-03",
+        "start": "18:00",
+        "end": "21:00"
+      },
+      {
+        "date": "2027-02-07",
+        "start": "13:00",
+        "end": "16:00"
+      },
+      {
+        "date": "2027-02-10",
+        "start": "18:00",
+        "end": "21:00"
+      },
+      {
+        "date": "2027-02-14",
+        "start": "13:00",
+        "end": "16:00"
+      },
+      {
+        "date": "2027-02-17",
+        "start": "18:00",
+        "end": "21:00"
+      },
+      {
+        "date": "2027-02-21",
+        "start": "13:00",
+        "end": "16:00"
+      },
+      {
+        "date": "2027-02-24",
+        "start": "18:00",
+        "end": "21:00"
+      },
+      {
+        "date": "2027-02-28",
+        "start": "13:00",
+        "end": "16:00"
+      },
+      {
+        "date": "2027-03-03",
+        "start": "18:00",
+        "end": "21:00"
+      }
+    ],
+    "kind": "Creative groups",
+    "schedule": "Sundays, 1–4 p.m. and Wednesdays, 6–9 p.m., Jan. 31 through March 3.",
+    "season": "Ages 18 and up. This uninstructed drawing session features a nude model in one extended pose.",
+    "exceptions": "",
+    "coverImage": "/covers/series-life-lounge.png",
+    "verifiedOn": "2026-12-30"
+  },
+  {
+    "name": "Zumba at the St. James City Civic Association",
+    "town": "St. James City",
+    "venue": "St. James City Civic Association Center",
+    "address": "3300 Fourth Ave, St. James City, FL 33956",
+    "cost": "Price not listed.",
+    "organizerUrl": "https://www.sjccapi.org/upcoming-events",
+    "confirmedThrough": "2027-01-04",
+    "dates": [
+      {
+        "date": "2026-12-31",
+        "start": "11:30",
+        "end": "12:30"
+      },
+      {
+        "date": "2027-01-04",
+        "start": "11:30",
+        "end": "12:30"
+      }
+    ],
+    "kind": "Dance and fitness",
+    "schedule": "Thursday, Dec. 31 and Monday, Jan. 4, 11:30 a.m.–12:30 p.m.",
+    "season": "The association has confirmed these two daytime dance workouts.",
+    "exceptions": "",
+    "coverImage": "/covers/series-zumba-at-the-st-james-city-civic-association.png",
+    "verifiedOn": "2026-12-30"
   }
 ]

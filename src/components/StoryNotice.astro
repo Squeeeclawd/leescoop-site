@@ -1,0 +1,59 @@
+---
+import { outingTypes } from '@/lib/outings';
+import { siteNow, eventArchiveCutoff, leeCountyDateKey, type Article } from '@/lib/content';
+interface Props { article: Article }
+const {article} = Astro.props;
+const {data} = article;
+const news = data.contentKind === 'news';
+const last = news ? data.newsEndsOn : undefined;
+const end = news ? undefined : eventArchiveCutoff(article);
+const ended = last ? leeCountyDateKey(siteNow()) > last : end && end <= siteNow();
+const nearby = '/?' + new URLSearchParams({area: data.city === 'Lee County' ? '' : data.city || ''}) + '#browse';
+const formatted = last && new Date(last+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+---
+{(last || end || data.eventStatus) && <aside class="ended-note" data-last-day={last} data-end-time={end?.getTime()} data-closed={data.eventStatus} hidden={!ended && !data.eventStatus}>
+  <strong>{news ? 'This notice ended ' + formatted + '.' : data.eventStatus ? 'This outing is no longer available.' : 'This event has ended.'}</strong>
+  {!news && <div class="alternatives" data-similar data-slug={article.slug} data-venue={data.venue} data-city={data.city}
+    data-outings={outingTypes(data.title, data.tags, data.audience || '', data.category)} hidden />}
+  <a href={news ? '/?kind=news#browse' : nearby}>{news ? 'See current local updates' : 'Find upcoming events nearby'} →</a>
+  <a href="/this-week/">This week’s picks →</a>
+</aside>}
+<script>
+  import { leeCountyDateKey } from '@/lib/content';
+  import { similarEvents } from '@/lib/relatedEvents';
+  const note = document.querySelector<HTMLElement>('.ended-note');
+  if (note) {
+    const suggestions = note.querySelector<HTMLElement>('[data-similar]');
+    let checked = 0;
+    const update = async () => {
+      const {lastDay, endTime, closed} = note.dataset;
+      note.hidden = !closed && !(lastDay ? leeCountyDateKey(new Date()) > lastDay : Date.now() >= Number(endTime));
+      if (note.hidden || !suggestions || Date.now() - checked < 300000) return;
+      checked = Date.now();
+      suggestions.hidden = true;
+      try {
+        const response = await fetch('/data/v1/events.json', {cache:'no-store'});
+        if (!response.ok) return;
+        const choices = similarEvents(suggestions.dataset, (await response.json()).events, Date.now());
+        suggestions.replaceChildren(...choices.map(item => {
+          const a = document.createElement('a');
+          const day = new Date(item.date + 'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+          a.textContent = day + ' · ' + item.title;
+          a.href = item.href;
+          return a;
+        }));
+        suggestions.hidden = !choices.length;
+      } catch { /* The nearby and weekly links also work offline. */ }
+    };
+    update();
+    window.addEventListener('pageshow',update);
+    document.addEventListener('visibilitychange',update);
+    window.setInterval(update,60000);
+  }
+</script>
+<style>
+  .ended-note:not([hidden]) {display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;padding:14px;background:#ffedcf;color:#163c42;border-inline-start:4px solid #ca482a;font-size:.94rem;line-height:1.45}
+  .ended-note .alternatives:not([hidden]) {flex-basis:100%;display:grid;gap:6px;margin-bottom:6px}
+  .ended-note strong {flex-basis:100%}
+  .ended-note :global(a) {color:#07506f;text-decoration:underline;text-underline-offset:3px}
+</style>

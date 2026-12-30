@@ -1,0 +1,64 @@
+<div class="group-launch" data-group-launch hidden>
+  <div>
+    <h3>Who’s in?</h3>
+    <p data-group-hint>Pick two or three outings and ask friends to vote in your group chat.</p>
+  </div>
+  <button type="button" data-group-open aria-haspopup="dialog">Share plans</button>
+</div>
+<dialog class="group-sheet" data-group-sheet aria-labelledby="choose-plans" aria-describedby="choose-help">
+  <div class="sheet-head">
+    <div class="sheet-title">
+      <h2 id="choose-plans">Who’s in?</h2>
+      <button type="button" data-group-close>Close</button>
+    </div>
+    <p id="choose-help">Choose two or three outings. Only these options go in the link. Friends reply in your group chat.</p>
+  </div>
+  <div class="choices" data-choices></div>
+  <div class="sheet-foot">
+    <p role="status" data-choice-count></p>
+    <div class="share-actions">
+      <button type="button" data-send-list disabled>Share with friends</button>
+      <button type="button" data-copy-list disabled>Copy link</button>
+    </div>
+    <p data-share-status role="status"></p>
+  </div>
+</dialog>
+<template id="group-option">
+  <label>
+    <input type="checkbox" />
+    <span>
+      <strong data-choice-title></strong>
+      <span data-choice-date></span>
+      <span data-choice-place></span>
+    </span>
+  </label>
+</template>
+
+<style>
+  .group-launch, .sheet-title, .share-actions { display: flex; align-items: center; justify-content: space-between; gap: .5rem 1rem; flex-wrap: wrap; }
+  .group-launch { background: #e6ece0; border-radius: 12px; padding: 1rem 1.15rem; margin: 1rem 0; }
+  .group-launch[hidden], .group-launch button[hidden], .group-sheet p:empty { display: none; }
+  .group-launch h3, .group-sheet h2 { font: 500 1.8rem/1.06 var(--display); letter-spacing: -.03em; margin: 0; }
+  .group-launch p, .group-sheet p { font-size: .92rem; margin: .25em 0 0; line-height: 1.4; color: var(--muted); }
+  .group-sheet { max-width: min(34rem, calc(100vw - 1.5rem)); width: 100%; color: var(--ink); background: var(--paper); border: 0; border-radius: 16px; padding: 0; max-height: 90vh; max-height: 90dvh; }
+  .group-sheet[open] { display: flex; flex-direction: column; }
+  .group-sheet::backdrop { background: #062e35a6; }
+  .sheet-head, .sheet-foot { padding: .9rem 1.2rem; }
+  .group-sheet button, .group-launch button { font: inherit; font-weight: 700; font-size: .9rem; cursor: pointer; border: 1px solid var(--rule); background: transparent; color: var(--ink); min-height: 44px; border-radius: 8px; padding: .6rem .8rem; }
+  .group-sheet [data-send-list], .group-launch button { background: var(--ink); color: white; border-color: var(--ink); }
+  .group-sheet button:disabled { opacity: .56; cursor: default; }
+  .choices { overflow-y: auto; overscroll-behavior: contain; border-block: 1px solid var(--rule); }
+  .choices label { display: flex; align-items: center; gap: .9rem; padding: .9rem 1.2rem; cursor: pointer; }
+  .choices label + label { border-top: 1px solid var(--rule); }
+  .choices label:has(input:checked) { background: #e6ece0; }
+  .choices label:has(input:disabled) { opacity: .65; cursor: default; }
+  .choices input { flex: 0 0 auto; width: 1.35rem; height: 1.35rem; accent-color: var(--ink); margin: 0; }
+  .choices label > span { min-width: 0; overflow-wrap: anywhere; display: grid; gap: .15rem; font-size: .88rem; }
+  .choices strong { font: 600 1.15rem/1.15 var(--display); }
+  .choices [data-choice-date] { color: var(--accent); font-weight: 650; }
+  .share-actions { margin-top: .7rem; }
+  .share-actions button { flex: auto; }
+  .group-sheet :global(textarea) { margin-top: .3rem; display: block; width: 100%; color: var(--ink); background: white; border: 1px solid var(--rule); font: inherit; }
+  .group-sheet :focus-visible, .group-launch :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  @media print { .group-launch, .group-sheet[open] { display: none; } }
+</style>

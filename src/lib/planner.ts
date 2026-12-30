@@ -1,5 +1,6 @@
 import { articlePath, eventArchiveCutoff, eventScheduleLabel, eventSessionData, LEE_COUNTY_TIME_ZONE, siteNow, type Article } from './content.ts';
 import { sessionDateText, sessionInWindow } from './eventSessions.ts';
+import { showPath, showCalendar } from './showtimes.ts';
 import { eventMapUrl } from './eventMap.ts';
 
 const plannerDate = new Intl.DateTimeFormat('en-US', {
@@ -21,6 +22,8 @@ export function makePlannerEntry(article: Article, now = siteNow()) {
   const mapHref = upcoming ? eventMapUrl(data.address, data.city) : null;
   return {
     ...(upcoming && schedule && { schedule }),
+    ...(upcoming && data.cost && { cost: data.cost }),
+    ...(upcoming && data.coverImage && { coverImage: data.coverImage }),
     ...(data.eventStatus && { unavailable: schedule }),
     ...(sessions.length > 1 && upcoming && { sessions }),
     ...(mapHref && { mapHref, address: data.address }),
@@ -33,7 +36,10 @@ export function makePlannerEntry(article: Article, now = siteNow()) {
 
 export type PlannerEntry = ReturnType<typeof makePlannerEntry>;
 
-export function groupSavedPlans(entries: readonly PlannerEntry[], slugs: Iterable<string>, now = new Date()) {
+export function groupSavedPlans(
+  entries: readonly PlannerEntry[], slugs: Iterable<string>, now = new Date(),
+  shows: ReadonlyMap<string, number> = new Map()
+) {
   const saved = new Set(slugs);
   const groups: Record<'upcoming' | 'reading' | 'unavailable' | 'past', PlannerEntry[]> = {
     upcoming: [], reading: [], unavailable: [], past: []
@@ -44,6 +50,23 @@ export function groupSavedPlans(entries: readonly PlannerEntry[], slugs: Iterabl
     else if (entry.endsAt !== null && entry.endsAt <= now.getTime()) groups.past.push(entry);
     else if (entry.unavailable) groups.unavailable.push(entry);
     else {
+      const start = shows.get(entry.slug);
+      if (start !== undefined && !entry.slug.startsWith('series-')) {
+        const show = entry.sessions?.find(row => row.startsAt === start);
+        if (show) {
+          const pinned = {
+            ...entry, sessions: [show], startsAt: start, endsAt: show.endsAt,
+            dateText: sessionDateText(show), schedule: show.timeLabel || 'Check with the organizer for hours',
+            href: showPath(entry.href, start), calendarHref: showCalendar(entry.slug, start)
+          };
+          (show.endsAt > now.getTime() ? groups.upcoming : groups.past).push(pinned);
+          continue;
+        }
+        if (start !== entry.startsAt) {
+          groups.unavailable.push({...entry, unavailable: 'This time is no longer listed. Check the updated schedule.', calendarHref: null});
+          continue;
+        }
+      }
       const next = entry.sessions && sessionInWindow(entry.sessions, '', '', now.getTime());
       groups.upcoming.push(next ? {
         ...entry, startsAt: next.startsAt, dateText: sessionDateText(next), schedule: next.timeLabel || entry.schedule

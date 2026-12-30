@@ -13,6 +13,7 @@ const articles = defineCollection({
   schema: z.object({
     title: z.string(),
     date: z.coerce.date(),
+    newsEndsOn: z.string().date().optional(),
     updatedDate: z.coerce.date().optional(),
     draft: z.boolean().default(false),
     featured: z.boolean().default(false),

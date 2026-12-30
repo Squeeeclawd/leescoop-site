@@ -50,7 +50,7 @@ const current = (href: string) => Astro.url.pathname === href ||
           <nav class="mobile-nav" aria-label="Mobile primary">
             {[
               ['/', 'All events'], ['/community-highlights/', 'Fort Myers this weekend'],
-              ['/recurring/', 'Recurring events'], ...links.slice(2)
+              ['/this-week/', 'This week with friends'], ['/recurring/', 'Recurring events'], ...links.slice(2)
             ].map(([href, label]) => (
               <a href={href} class:list={{'nav-feature-event': href === '/feature-event/'}} aria-current={current(href) ? 'page' : undefined}>{label}</a>
             ))}

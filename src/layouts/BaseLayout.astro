@@ -59,7 +59,7 @@ const absoluteImage = image ? new URL(image, Astro.site ?? site.domain).toString
   </head>
   <body class={bodyClass}>
     <slot />
-    {(type === 'article' || ['/', '/community-highlights/', '/today/', '/planner/', '/map/'].includes(Astro.url.pathname)) &&
+    {(type === 'article' || ['/', '/this-week/', '/community-highlights/', '/today/', '/planner/', '/map/'].includes(Astro.url.pathname)) &&
       <script is:inline defer src="/scripts/reader-actions.js"></script>}
     <script>
       if (import.meta.env.PROD && 'serviceWorker' in navigator && !location.pathname.startsWith('/admin/')) {

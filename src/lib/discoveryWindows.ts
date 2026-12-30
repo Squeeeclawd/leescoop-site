@@ -15,6 +15,9 @@ export function dateWindowsAt(now: Date) {
   const saturday = weekday === 0 ? -1 : 6 - weekday;
   return {
     today: {start: today, end: today},
+    tonight: {start: today, end: today},
+    tomorrow: {start: offset(1), end: offset(1)},
+    week: {start: today, end: offset(6)},
     weekend: {start: offset(saturday), end: offset(saturday + 1)},
     next14: {start: today, end: offset(13)}
   };

@@ -5,7 +5,8 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
 import ResponsiveCover from '@/components/ResponsiveCover.astro';
-import { activeArticles, articlePath, eventArchiveCutoff, eventSessionData, eventScheduleLabel, isFreeEvent, leeCountyDateKey, siteNow, tagCounts } from '@/lib/content';
+import { outingTypes } from '@/lib/outings';
+import { activeArticles, newsCutoff, articlePath, eventArchiveCutoff, eventSessionData, eventScheduleLabel, hasPublishedPrice, isFreeEvent, leeCountyDateKey, siteNow, tagCounts } from '@/lib/content';
 import { eventMonths, sessionDateText, sessionInWindow } from '@/lib/eventSessions';
 import { compareSessions, dateWindowsAt } from '@/lib/discoveryWindows';
 import { formatHomepageLongDate } from '@/lib/homepageDateLabels';
@@ -23,7 +24,7 @@ const now = siteNow();
 const today = dateWindowsAt(now).today;
 const runDates = new Intl.DateTimeFormat('en-US', {timeZone: 'America/New_York', month:'short', day:'numeric', year:'numeric'});
 const visible = activeArticles(allArticles, now);
-const recentNews = visible.filter(a => a.data.contentKind === 'news' && now.getTime() - a.data.date.getTime() < 30 * 86400_000);
+const recentNews = visible.filter(a => a.data.contentKind === 'news' && newsCutoff(a) > now);
 const events = visible.filter(article => article.data.contentKind === 'event');
 const sessionMap = new Map(events.map(article => [article.slug, eventSessionData(article)]));
 const series = recurringSeries(now);
@@ -65,8 +66,10 @@ const monthLabel = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 's
 const dateWindowStats = [
   { window: '', label: 'All dates', help: 'All upcoming events' },
   { window: 'today', label: 'Today', help: 'Lee County time' },
+  { window: 'tonight', label: 'Tonight', help: 'Starts at 5 p.m. or later in Lee County' },
+  { window: 'tomorrow', label: 'Tomorrow', help: 'Tomorrow in Lee County' },
   { window: 'weekend', label: 'This weekend', help: 'Sat + Sun' },
-  { window: 'next14', label: 'Next 14 days', help: 'Today + 13 days' }
+
 ];
 
 function safeSourceUrl(value?: string) {
@@ -102,7 +105,7 @@ function tileSearch(article: typeof visible[number]) {
       <div>
         <p class="edition-dateline">Southwest Florida <span aria-hidden="true">/</span> Local events</p>
         <h1 class="discovery-heading">{todayEdition ? <>Today in <em>Lee County.</em></> : <>What’s on in <em>Lee County?</em></>}</h1>
-        {!todayEdition && <p class="edition-community">{site.tagline} <span>Find an event and invite someone along.</span></p>}
+        {!todayEdition && <p class="edition-community">{site.tagline} <a class="week-invite" href="/this-week/">This week’s picks →</a></p>}
       </div>
       <a class="edition-planner" href="/planner/">
         <span class="edition-bookmark" aria-hidden="true"></span>
@@ -122,12 +125,15 @@ function tileSearch(article: typeof visible[number]) {
         {!recentNews.length && <a class="past-news" href="/archive/?kind=news">News<span class="wide-label">&nbsp;archive</span></a>}
         <button type="button" id="saved-filter" aria-pressed="false">Saved</button>
         <details class="discovery-more">
-          <summary><span class="desktop-copy">Search &amp; area</span><span class="phone-copy">Search</span></summary>
+          <summary><span class="desktop-copy">Search &amp; area</span><span class="phone-copy">Search<span class="small-area"> &amp; area</span></span></summary>
           <div class="discovery-more-panel">
             <form id="filter-search-form" action="/search/" method="get">
               <label for="home-filter-input">Filter by keyword</label>
               <input id="home-filter-input" name="q" type="search" autocomplete="off" placeholder="Music, markets, venues…" />
             </form>
+            <label class="price-check"><input id="price-listed" type="checkbox" /> Only show events with a listed price</label>
+            <label for="feed-day">Choose a date</label>
+            <input type="date" id="feed-day" min={today.start} />
             <div class="discovery-areas" role="group" aria-label="Areas">
               {categoryStats.map(item => <button type="button" data-filter-category={item.category} data-filter-pill={item.category} aria-pressed="false">{item.category} <span data-count-for={item.category}>{item.count}</span></button>)}
             </div>
@@ -139,7 +145,19 @@ function tileSearch(article: typeof visible[number]) {
       </div>
       <div class="discovery-dates" role="group" aria-label="Event date filters (America/New_York)">
         {dateWindowStats.map(item => <button type="button" class="date-window-filter" data-filter-date-window={item.window} aria-pressed={item.window === (todayEdition ? 'today' : '') ? 'true' : 'false'} title={item.help}>{item.window === 'next14' ? <><span class="wide-label">Next</span>14 days</> : item.window === 'weekend' ? <><span class="wide-label">This</span>Weekend</> : item.label} <span data-count-date-window={item.window}>0</span></button>)}
+      </div>
+      <div class="outing-filters" role="group" aria-label="Where and what">
+        <button type="button" id="fort-myers" aria-pressed="false" title="Toggle Fort Myers only">Fort Myers</button>
+        <button type="button" class="date-window-filter" data-filter-date-window="next14" aria-pressed="false">14 days</button>
         <button type="button" id="free-filter" aria-pressed="false">Free</button>
+        <select id="outing-kind" aria-label="Type of outing">
+          <option value="">All types</option>
+          <option value="date-night">Date night</option>
+          <option value="family">Family</option>
+          <option value="nightlife">Nightlife</option>
+          <option value="food">Food</option>
+          <option value="social">Social</option>
+        </select>
       </div>
     </section>
     <section id="latest-feed" class="discovery-feed" aria-label="Upcoming events and local updates" tabindex="-1">
@@ -180,7 +198,7 @@ function tileSearch(article: typeof visible[number]) {
           const cost = recurring ? article.cost : article.data.cost;
           const search = recurring ? [title, venue, article.town, article.address, cost, 'recurring'].join(' ').toLowerCase() : tileSearch(article);
           const free = recurring ? /^free\b/i.test(cost || '') : isFreeEvent(article);
-          const cutoff = recurring ? new Date(article.sessions.at(-1)!.endsAt) : news ? new Date(article.data.date.getTime() + 30 * 86400_000) : eventArchiveCutoff(article);
+          const cutoff = recurring ? new Date(article.sessions.at(-1)!.endsAt) : news ? newsCutoff(article) : eventArchiveCutoff(article);
           const range = runFor(article);
           const run = !recurring && !sessions.length && article.data.eventDate && article.data.eventEndDate
             ? runDates.formatRange(article.data.eventDate, article.data.eventEndDate) : '';
@@ -188,9 +206,11 @@ function tileSearch(article: typeof visible[number]) {
           return <article class="home-tile discovery-card" id={'listing-' + article.slug}
             hidden={news || (todayEdition && !session)} data-slug={article.slug} data-category={areaFor(article)} data-area-group={areaGroup(areaFor(article))}
             data-kind={news ? 'news' : 'event'} data-free={String(free)}
+            data-priced={String(recurring ? free || /\$\s*\d/.test(cost || '') : hasPublishedPrice(article))}
             data-sessions={news ? undefined : JSON.stringify(sessions)}
             data-run-start={range?.start} data-run-end={range?.end} data-active-until={cutoff?.toISOString()}
-            data-search={search}>
+            data-search={search} data-outings={recurring ? outingTypes(title, [], '', 'Recurring') : outingTypes(title, article.data.tags, article.data.audience || '', article.data.category)}
+            data-series={recurring ? 'true' : undefined}>
             {image && <figure class="discovery-media">
               <a class="discovery-image-link" data-story href={destination} tabindex="-1" aria-hidden="true"><ResponsiveCover src={image} alt="" width={1216} height={704} loading={index === 0 && (!todayEdition || session) ? 'eager' : 'lazy'} sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 990px) 48vw, 520px" /></a>
               {archivedIllustration && <figcaption>Archive illustration</figcaption>}
@@ -215,7 +235,8 @@ function tileSearch(article: typeof visible[number]) {
           </article>;
         })}
       </div>
-      <div class="home-empty-state" id="home-empty-state" role="status" hidden>No listings match this view. <a href="/">Browse all events</a> or <a data-archive-search href="/search/">search the full archive</a>.</div>
+      <div class="home-empty-state" id="home-empty-state" role="status" hidden>No listings match this view. <a href="/this-week/">Try this week’s picks</a> · <a href="/">Browse all events</a> or <a data-archive-search href="/search/">search the full archive</a>.</div>
+      <a href="/planner/" id="group-plans" hidden>Open My Planner to share two or three outings →</a>
       <p id="saved-empty" role="status" hidden>No saved items in this view. Save a few plans, or reset your filters.</p>
       <p class="discovery-footnote">Saved on this browser, no account needed. Calendar reminders don’t reserve tickets. Confirm times with the organizer.</p>
     </section>

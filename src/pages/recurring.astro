@@ -89,7 +89,7 @@ const formatChecked = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'n
           && destination.hash.startsWith('#listing-guide-' + card.id + '-')) {
         back.href = destination.href;
         back.hidden = false;
-      } else if (card && back && destination.origin === location.origin && ['/', '/today/'].includes(destination.pathname)
+      } else if (card && back && destination.origin === location.origin && ['/', '/today/', '/this-week/'].includes(destination.pathname)
           && destination.hash === '#listing-series-' + card.id) {
         back.href = destination.href;
         back.textContent = '← Back to events';

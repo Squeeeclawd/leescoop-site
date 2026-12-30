@@ -1,0 +1,156 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import ResponsiveCover from '@/components/ResponsiveCover.astro';
+import { organizerLink, activeArticles, articlePath, eventSessionData, hasPublishedPrice, siteNow } from '@/lib/content';
+import { recurringSeries } from '@/lib/recurring';
+import { dateWindowsAt, weekendLabel } from '@/lib/discoveryWindows';
+import { weekPicks } from '@/lib/weekPicks';
+import { outingTypes } from '@/lib/outings';
+import '@/styles/discovery.css';
+
+const now = siteNow();
+const topic = (types: string, fallback: string) => types.includes('social') ? 'social' : types.split(' ')[0] || fallback;
+const articles = activeArticles(await getCollection('articles'), now).flatMap(article => {
+  const { data, slug, body } = article;
+  if (data.contentKind !== 'event' || !data.venue || !data.sourceUrl?.startsWith('https://')) return [];
+  const sessions = eventSessionData(article);
+  if (!sessions.some(s => s.hasStartTime)) return [];
+  const types = outingTypes(data.title, data.tags, data.audience || '', data.category);
+  return [{
+    row: { slug, href: articlePath(article), town: data.city || data.category, venue: data.venue,
+      topic: topic(types, data.category), priced: hasPublishedPrice(article), sessions },
+    title: data.title, cost: data.cost, source: organizerLink(article) || data.sourceUrl,
+    art: data.coverImage, archived: /^\*?Archived [^\n;]*illustration; not a photograph/im.test(body)
+  }];
+});
+const series = recurringSeries(now).filter(s => s.venue && s.organizerUrl.startsWith('https://')).map(s => ({
+  row: { slug: s.slug, href: s.href, town: s.town, venue: s.venue,
+    topic: topic(outingTypes(s.name, [], '', 'Recurring'), 'Recurring'),
+    priced: /^free\b|\$\s*\d/i.test(s.cost), sessions: s.sessions },
+  title: s.name, cost: s.cost, source: s.organizerUrl, art: s.coverImage, archived: s.archivedIllustration
+}));
+const listings = [...articles, ...series];
+const picks = weekPicks(listings.map(item => item.row), now);
+const order = (slug: string) => picks.get(slug)?.start ?? Infinity;
+listings.sort((a, b) => order(a.row.slug) - order(b.row.slug));
+const firstCover = listings.find(item => picks.has(item.row.slug) && item.art)?.row.slug;
+const title = 'This week in Lee County | LeeScoop';
+---
+<BaseLayout title={title} description="Find an outing to share in Fort Myers and around Lee County. See the next seven days of picks, save a couple and invite friends." image="/branding/leescoop-social-art.png" imageWidth={1254} imageHeight={1254}>
+  <div class="discovery-shell">
+    <a class="discovery-skip" href="#picks">Skip to this week’s picks</a>
+    <Header />
+    <main class="homepage-main discovery weekend-edition">
+      <header class="weekend-heading">
+        <div class="guide-topline">
+          <a href="/#browse">← All events</a>
+          <p class="edition-dateline" data-week-date>{weekendLabel(dateWindowsAt(now).week)}</p>
+        </div>
+        <h1 class="discovery-heading">This week in <em>Lee County.</em></h1>
+        <p class="weekend-intro">Save two or three outings and ask your group <strong>“Who’s in?”</strong></p>
+        <div class="week-actions">
+          <button type="button" data-share="/this-week/" data-title={title} hidden>Share this week</button>
+          <a href="/planner/">Make a group plan →</a>
+        </div>
+        <p id="action-status" role="status" class="discovery-action-status"></p>
+      </header>
+      <section class="weekend-list" id="picks" aria-label="Picks for the next seven days" tabindex="-1">
+        {listings.map(({row, title, source, cost, art, archived}) => {
+          const pick = picks.get(row.slug);
+          const href = pick?.href || row.href;
+          return (
+            <article id={'listing-' + row.slug} class="weekend-pick" data-week-candidate={JSON.stringify(row)} hidden={!pick}>
+              <div>
+                <p class="pick-when" data-pick-when>{pick?.label}</p>
+                <h2><a data-story href={href}>{title}</a></h2>
+                <p class="pick-venue">{row.venue} · {row.town}</p>
+                <p class="pick-price">{cost || 'Price not listed. Check with the organizer.'}</p>
+                <div class="pick-links">
+                  <button type="button" hidden class="invite-action" data-invite={row.venue} data-title={title}
+                    data-share={href} data-when={pick?.label} aria-label={'Invite someone to ' + title}>Invite someone</button>
+                  <button type="button" hidden data-save={row.slug} data-show={pick?.show} aria-pressed="false" aria-label={'Save ' + title}>Save</button>
+                  <a href={source} aria-label={'Organizer for ' + title}>Organizer ↗</a>
+                  <a data-story href={href} aria-label={'Details for ' + title}>Details →</a>
+                </div>
+                <p class="invite-result" role="status" data-invite-result></p>
+              </div>
+              {art && <a class="pick-art" href={href} data-story tabindex="-1" aria-hidden="true">
+                <ResponsiveCover src={art} alt="" loading={row.slug === firstCover ? 'eager' : 'lazy'} sizes="(max-width: 760px) calc(100vw - 32px), 255px" />
+                {archived && <span class="pick-art-label">Archive illustration</span>}
+              </a>}
+            </article>
+          );
+        })}
+      </section>
+      <div class="weekend-empty" hidden={picks.size > 0} role="status">
+        <p>No picks with confirmed start times are left in the next seven days. <a href="/#browse">See all upcoming events →</a></p>
+      </div>
+      <nav class="weekend-more" aria-label="More ways to make plans">
+        <a href="/planner/">Open My planner →</a>
+        <a href="/community-highlights/">Fort Myers this weekend →</a>
+        <a href="/recurring/">Recurring events →</a>
+        <a href="/#browse">All Lee County events →</a>
+      </nav>
+    </main>
+    <Footer />
+  </div>
+  <script>
+    import '@/scripts/rememberDiscovery';
+    import '@/lib/discoveryActions';
+    import { dateWindowsAt, weekendLabel } from '@/lib/discoveryWindows';
+    import { weekPicks, type WeekCandidate } from '@/lib/weekPicks';
+    const list = document.getElementById('picks')!;
+    const cards = new Map<string, HTMLElement>();
+    const rows = Array.from(list.querySelectorAll<HTMLElement>('[data-week-candidate]'), card => {
+      const row: WeekCandidate = JSON.parse(card.dataset.weekCandidate!);
+      cards.set(row.slug, card);
+      return row;
+    });
+    function render() {
+      const now = new Date();
+      document.querySelector('[data-week-date]')!.textContent = weekendLabel(dateWindowsAt(now).week);
+      const picks = weekPicks(rows, now);
+      document.querySelector<HTMLElement>('.weekend-empty')!.hidden = !!picks.size;
+      const share = document.querySelector<HTMLButtonElement>('.week-actions [data-share]')!;
+      share.hidden = !picks.size;
+      for (const [slug, card] of cards) card.hidden = !picks.has(slug);
+      let index = 0;
+      for (const [slug, pick] of picks) {
+        const card = cards.get(slug)!;
+        card.querySelector('[data-pick-when]')!.textContent = pick.label;
+        for (const story of card.querySelectorAll<HTMLAnchorElement>('[data-story]')) story.href = pick.href;
+        const invite = card.querySelector<HTMLButtonElement>('[data-invite]')!;
+        if (invite.dataset.when !== pick.label) card.querySelector('[data-invite-result]')!.textContent = '';
+        invite.dataset.when = pick.label;
+        invite.dataset.share = pick.href;
+        invite.hidden = false;
+        const save = card.querySelector<HTMLButtonElement>('[data-save]')!;
+        if (pick.show) save.dataset.show = String(pick.show);
+        else delete save.dataset.show;
+        save.hidden = false;
+        if (list.children[index] !== card) list.insertBefore(card, list.children[index]);
+        index++;
+      }
+      document.dispatchEvent(new Event('leescoop:show-changed'));
+    }
+    render();
+    window.addEventListener('pageshow', render);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+    window.setInterval(render, 60_000);
+  </script>
+</BaseLayout>
+
+<style>
+  .week-actions { display: flex; align-items: center; gap: 0 1rem; flex-wrap: wrap; margin: .5rem 0 .8rem; }
+  .week-actions :is(a, button), .pick-links [data-save] {
+    display: inline-flex; align-items: center; min-height: 44px; color: #005a60;
+    font: inherit; font-size: .87rem; font-weight: 700; background: none; border: 0;
+    text-decoration: underline; text-underline-offset: .22em; padding: 0; cursor: pointer;
+  }
+  .week-actions button { color: white; background: var(--ink); text-decoration: none; padding: 0 .85rem; border-radius: 9px; }
+  .pick-links [data-save][aria-pressed="true"] { background: #dfefe7; color: var(--ink); border-radius: 8px; padding-inline: .4rem; }
+  @media (max-width: 374px) { .week-actions { gap: 0 .6rem; } .week-actions :is(a, button) { font-size: .8rem; } }
+</style>

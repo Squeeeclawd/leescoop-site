@@ -13,6 +13,7 @@ tags:
 excerpt: Planning a holiday book pickup? Check your branch’s Wednesday hours before the two-day Christmas closure.
 author: LeeScoop
 contentKind: news
+newsEndsOn: "2026-12-25"
 sourceType: official
 contentType: brief
 city: Lee County

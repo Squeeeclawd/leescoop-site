@@ -22,6 +22,7 @@ export function weekendPick(sessions: EventSessionData[], weekend: Weekend, day:
   }
   return {
     order: matches[0].startsAt,
+    single: matches.length === 1,
     label: Array.from(times, ([time, dates]) => Array.from(dates).join(' & ') + ' · ' + time).join(' / ')
   };
 }

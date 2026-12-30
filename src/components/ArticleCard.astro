@@ -1,7 +1,7 @@
 ---
 import ResponsiveCover from './ResponsiveCover.astro';
 import type { CollectionEntry } from 'astro:content';
-import { articlePath } from '@/lib/content';
+import { articlePath, newsCutoff, eventArchiveCutoff } from '@/lib/content';
 
 interface Props {
   article: CollectionEntry<'articles'>;
@@ -13,7 +13,7 @@ const dateParts = displayDate
   ? displayDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).split(' ')
   : ['TBA', ''];
 ---
-<article class="article-card panel">
+<article class="article-card panel" data-active-until={(article.data.contentKind === "news" ? newsCutoff(article) : eventArchiveCutoff(article))?.toISOString()}>
   <a class="card-link" href={articlePath(article)} aria-label={article.data.title}>
     {article.data.coverImage && <ResponsiveCover class="cover-image card-cover" src={article.data.coverImage} alt={`${article.data.title} cover image`} loading="lazy" decoding="async" />}
     <div class="card-topline">

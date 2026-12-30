@@ -1,0 +1,15 @@
+.story-facts [hidden] { display: none !important; }
+.story-facts .show-choice { display: grid; gap: .35rem; }
+.show-choice span { font-size: .84rem; color: #325f5a; font-weight: 650; }
+.show-choice select {
+  width: 100%; min-width: 0; max-width: 100%; min-height: 44px;
+  font: 600 1rem/1.25 system-ui, sans-serif; color: #123b40;
+  border: 1px solid #88a7a1; border-radius: .5rem;
+  background: #fffdf8; padding: .55rem .4rem;
+}
+.show-choice select:focus-visible { outline: 3px solid #a9371c; outline-offset: 3px; }
+.story-facts .show-warning { margin: 0 0 .5rem; color: #93331d; font-size: .9rem; }
+.story-facts .calendar-all {
+  display: inline-flex; align-items: center; min-height: 44px;
+  text-decoration: underline; text-underline-offset: .2em; color: #075663; font-size: .86rem;
+}

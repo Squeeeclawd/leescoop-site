@@ -1,3 +1,4 @@
+import { parseShow } from './showtimes';
 import { openSavedPlans, SAVED_PLANS_KEY } from './savedPlans';
 
 let savedOnly = false;
@@ -6,13 +7,19 @@ const announce = (message: string) => { if (status) status.textContent = message
 const saved = openSavedPlans(announce);
 function renderSaved() {
   document.querySelectorAll<HTMLButtonElement>('[data-save]').forEach(button => {
-    const active = saved.has(button.dataset.save!);
+    const slug = button.dataset.save!;
+    const show = parseShow(button.dataset.show);
+    const change = saved.has(slug) && show !== undefined && saved.show(slug) !== show;
+    const active = saved.has(slug) && !change;
     button.setAttribute('aria-pressed', String(active));
-    button.textContent = active ? 'Saved ✓' : 'Save';
+    button.textContent = active ? 'Saved ✓' : change ? 'Update save' : 'Save';
   });
   let count = 0;
   let hasMatches = false;
   document.querySelectorAll<HTMLElement>('.discovery-card').forEach(card => {
+    const pin = saved.show(card.dataset.slug!);
+    if (pin === undefined) delete card.dataset.savedShow;
+    else card.dataset.savedShow = String(pin);
     const excluded = savedOnly && !saved.has(card.dataset.slug!);
     card.classList.toggle('not-saved', excluded);
     if (!card.hidden) {
@@ -26,12 +33,18 @@ function renderSaved() {
   if (result) result.textContent = savedOnly ? `${count} saved ${count === 1 ? 'item' : 'items'} · this browser` : result.getAttribute('data-base-text') ?? result.textContent;
 }
 renderSaved();
+document.addEventListener('leescoop:show-changed', renderSaved);
 document.addEventListener('leescoop:filtered', () => {
   savedOnly = document.getElementById('saved-filter')?.getAttribute('aria-pressed') === 'true';
   renderSaved();
 });
-window.addEventListener('pageshow', () => { saved.sync(); renderSaved(); });
-window.addEventListener('storage', event => { if (event.key === SAVED_PLANS_KEY || event.key === null) { saved.sync(); renderSaved(); } });
+function refreshBookmarks() {
+  saved.sync();
+  renderSaved();
+  document.dispatchEvent(new Event('leescoop:bookmarks'));
+}
+window.addEventListener('pageshow', refreshBookmarks);
+window.addEventListener('storage', event => { if (event.key === SAVED_PLANS_KEY || event.key === null) refreshBookmarks(); });
 document.getElementById('saved-filter')?.addEventListener('click', event => {
   savedOnly = !savedOnly;
   (event.currentTarget as HTMLElement).setAttribute('aria-pressed', String(savedOnly));
@@ -47,9 +60,10 @@ document.addEventListener('click', async event => {
   const save = event.target.closest<HTMLButtonElement>('[data-save]');
   if (save) {
     const slug = save.dataset.save!;
-    const added = saved.toggle(slug);
+    const added = saved.toggle(slug, parseShow(save.dataset.show));
     if (saved.persistent) announce(added ? 'Saved on this browser.' : 'Removed from saved.');
     renderSaved();
+    document.dispatchEvent(new Event('leescoop:bookmarks'));
   }
   const share = event.target.closest<HTMLButtonElement>('[data-share]');
   if (!share) return;

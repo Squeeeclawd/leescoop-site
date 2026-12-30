@@ -6,7 +6,7 @@ import { groupArchive, archivePath } from '@/lib/archive';
 export const GET: APIRoute = async ({site}) => {
   const articles = await getCollection('articles');
   const paths = ['/', '/about/', '/app/', '/archive/', '/community-highlights/', '/feature-event/',
-    '/map/', '/map/communities/', '/recurring/', '/today/',
+    '/map/', '/map/communities/', '/recurring/', '/today/', '/this-week/',
     ...groupArchive(articles).map(month => archivePath(month.key)),
     ...articles.filter(isPublished).map(article => articlePath(article))];
   const urls = [...new Set(paths)].sort().map(path =>

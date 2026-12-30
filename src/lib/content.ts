@@ -181,10 +181,28 @@ export function isFreeEvent(article: Article) {
     /^free(?: (?:general admission|admission|entry|to attend|performance))?[.!]?(?:\s*;.*)?$/i.test(article.data.cost?.trim() || '');
 }
 
+// A roundup stays in the source section. Promote a single unambiguous
+// organizer detail link from the original reporting for the main action.
+export function organizerLink(article: Article) {
+  const { sourceUrl, verificationUrl, contentKind } = article.data;
+  if (contentKind !== 'event' || !sourceUrl) return sourceUrl;
+  const source = new URL(sourceUrl);
+  const safe = (value: string) => {
+    try {
+      const target = new URL(value);
+      return target.protocol === 'https:' && target.origin === source.origin &&
+        !target.username && !target.password && target.pathname !== '/' && target.href !== source.href;
+    } catch { return false; }
+  };
+  if (verificationUrl && safe(verificationUrl)) return verificationUrl;
+  const links = new Set([...article.body.matchAll(/\]\((https:\/\/[^\s)]+)\)/g)].map(m => m[1]).filter(safe));
+  return links.size === 1 ? [...links][0] : sourceUrl;
+}
+
 export function hasPublishedPrice(article: Article) {
   if (isFreeEvent(article)) return true;
   if (article.data.contentKind !== 'event') return false;
-  return (article.data.cost || '').split(/[;\n]/).some(part =>
+  return (article.data.cost || '').split(/[;\n]|[.!?]\s+/).some(part =>
     /\$\s*\d/.test(part) && !/\b(?:donations?|parking|optional contributions?)\b/i.test(part));
 }
 
@@ -205,8 +223,16 @@ export function isArchivedEvent(article: Article, now?: Date | number) {
   return eventCutoff.getTime() <= resolvedNow(now).getTime();
 }
 
+// Service notices expire after their last local day even if a reader is in another timezone.
+export function newsCutoff(article: Article) {
+  const day = article.data.newsEndsOn;
+  const fallback = article.data.date.getTime() + 30 * 86400_000;
+  return new Date(day ? Math.min(fallback, endOfLocalDay(new Date(day + 'T12:00Z')).getTime() + 1) : fallback);
+}
+
 export function isActiveArticle(article: Article, now?: Date | number) {
   const clock = resolvedNow(now);
+  if (article.data.contentKind === 'news' && article.data.newsEndsOn && leeCountyDateKey(clock) > article.data.newsEndsOn) return false;
   return isPublished(article, clock) && !article.data.eventStatus && !isArchivedEvent(article, clock);
 }
 

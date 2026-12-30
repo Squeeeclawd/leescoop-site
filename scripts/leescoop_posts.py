@@ -359,10 +359,12 @@ def frontmatter(kind: str, item: dict[str, Any], slug: str, cover: str) -> str:
             f"city: {yaml_string(item.get('city', ''))}",
             f"location: {yaml_string(item.get('location') or item.get('city') or '')}",
         ])
-        if item.get("verificationUrl"):
-            lines.append(f"verificationUrl: {yaml_string(item.get('verificationUrl'))}")
+        if item.get("newsEndsOn"):
+            lines.append(f"newsEndsOn: {json.dumps(item['newsEndsOn'])}")
         if item.get("sourceImageUrl"):
             lines.append(f"sourceImageUrl: {yaml_string(item.get('sourceImageUrl'))}")
+    if item.get("verificationUrl"):
+        lines.append(f"verificationUrl: {yaml_string(item.get('verificationUrl'))}")
     lines.extend([
         f"sourceName: {yaml_string(item.get('sourceName', ''))}",
         f"sourceUrl: {yaml_string(item.get('sourceUrl', ''))}",

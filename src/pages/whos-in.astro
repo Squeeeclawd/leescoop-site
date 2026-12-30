@@ -1,0 +1,174 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import { activeArticles, siteNow } from '@/lib/content';
+import { makePlannerEntry } from '@/lib/planner';
+import { recurringSeries } from '@/lib/recurring';
+import { recurringPlannerEntries } from '@/lib/recurringPlanner';
+import '@/styles/discovery.css';
+
+const now = siteNow();
+const series = recurringSeries(now);
+const catalog = [
+  ...activeArticles(await getCollection('articles'), now)
+    .filter(a => a.data.contentKind === 'event' && !a.data.eventStatus)
+    .map(a => ({ ...makePlannerEntry(a, now), archived: /^\*?Archived [^\n;]*illustration/im.test(a.body) })),
+  ...recurringPlannerEntries(series).map(entry => {
+    const row = series.find(s => s.slug === entry.slug)!;
+    return { ...entry, cost: row.cost, coverImage: row.coverImage, archived: row.archivedIllustration };
+  })
+];
+---
+<BaseLayout title="Who’s in? | LeeScoop" description="Compare Lee County outings and send your vote to the group chat.">
+  <div class="discovery-shell">
+    <a class="discovery-skip" href="#options">Skip to outings</a>
+    <Header />
+    <main class="wrap group-page">
+      <header class="group-heading">
+        <p class="edition-dateline">Lee County <span aria-hidden="true">/</span> Group plans</p>
+        <h1 class="discovery-heading">Who’s <em>in?</em></h1>
+        <p data-instructions hidden>Pick an outing and send your vote to the group chat. Votes stay in the chat. All times are local.</p>
+      </header>
+      <noscript><p>Turn on JavaScript to see the outings in this link.</p></noscript>
+      <p data-group-status role="status"></p>
+      <section aria-label="Suggested outings" tabindex="-1" id="options"></section>
+      <div class="group-links"><a href="/planner/">My planner →</a><a href="/#browse">All events →</a></div>
+      <template id="outing">
+        <article>
+          <figure>
+            <img alt="" width="1216" height="704" />
+            <figcaption hidden>Archive illustration</figcaption>
+          </figure>
+          <div class="outing-info">
+            <p data-date></p>
+            <h2><a data-title></a></h2>
+            <p data-venue></p>
+            <a data-directions></a>
+            <p data-price></p>
+          </div>
+          <div class="actions">
+            <button type="button" data-vote>Send my vote</button>
+            <button type="button" data-save-choice>Save to planner</button>
+            <a data-details>Details →</a>
+          </div>
+          <p role="status" data-feedback></p>
+        </article>
+      </template>
+      <script is:inline type="application/json" id="outing-catalog" set:html={JSON.stringify(catalog).replace(/</g, '\\u003c')} />
+    </main>
+    <Footer />
+  </div>
+</BaseLayout>
+
+<script>
+  import type { PlannerEntry } from '@/lib/planner';
+  import { groupSelection, sendToGroup } from '@/lib/groupPlans';
+  import { openSavedPlans } from '@/lib/savedPlans';
+
+  const main = document.querySelector<HTMLElement>('.group-page')!;
+  const catalog: (PlannerEntry & { archived?: boolean })[] = JSON.parse(main.querySelector('#outing-catalog')!.textContent!);
+  const options = main.querySelector<HTMLElement>('#options')!;
+  const template = main.querySelector<HTMLTemplateElement>('#outing')!;
+  const status = main.querySelector<HTMLElement>('[data-group-status]')!;
+  const intro = main.querySelector<HTMLElement>('[data-instructions]')!;
+  let refreshAt = Infinity;
+
+  function card(entry: PlannerEntry & { archived?: boolean }) {
+    const row = template.content.cloneNode(true) as DocumentFragment;
+    const image = row.querySelector('img')!;
+    if (entry.coverImage) {
+      if (/^\/covers\/[^/]+\.(?:png|jpg|jpeg)$/i.test(entry.coverImage) && import.meta.env.PROD) {
+        const filename = entry.coverImage.split('/').pop();
+        image.sizes = '(max-width: 720px) calc(100vw - 32px), 480px';
+        image.srcset = [240, 520, 960].map(w => '/media/' + filename + '.' + w + '.webp ' + w + 'w').join(', ');
+      }
+      image.src = entry.coverImage;
+      row.querySelector('figcaption')!.hidden = !entry.archived;
+    } else row.querySelector('figure')!.remove();
+    const title = row.querySelector<HTMLAnchorElement>('[data-title]')!;
+    title.textContent = entry.title;
+    title.href = entry.href;
+    row.querySelector<HTMLAnchorElement>('[data-details]')!.href = entry.href;
+    const when = [entry.dateText, entry.schedule].filter(Boolean).join(' · ');
+    row.querySelector('[data-date]')!.textContent = when;
+    row.querySelector('[data-venue]')!.textContent = entry.place;
+    row.querySelector('[data-price]')!.textContent = entry.cost || 'Price not listed. Check with the organizer.';
+    const map = row.querySelector<HTMLAnchorElement>('[data-directions]')!;
+    if (entry.mapHref && entry.address) {
+      map.href = entry.mapHref;
+      map.textContent = entry.address + ' ↗';
+      map.setAttribute('aria-label', 'Directions to ' + entry.address);
+    } else map.remove();
+    const feedback = row.querySelector<HTMLElement>('[data-feedback]')!;
+    const vote = row.querySelector<HTMLButtonElement>('[data-vote]')!;
+    vote.setAttribute('aria-label', 'Send my vote for ' + entry.title);
+    vote.addEventListener('click', () => {
+      if ((entry.endsAt ?? 0) <= Date.now()) { render(); return; }
+      const message = ['My vote is ' + entry.title, when, entry.place].join('\n');
+      void sendToGroup('My LeeScoop vote', message, new URL(entry.href, location.origin).href, feedback);
+    });
+    const save = row.querySelector<HTMLButtonElement>('[data-save-choice]')!;
+    const recurring = entry.slug.startsWith('series-');
+    if (recurring) save.textContent = 'Save series';
+    save.setAttribute('aria-label', save.textContent + ' · ' + entry.title);
+    save.addEventListener('click', () => {
+      if ((entry.endsAt ?? 0) <= Date.now()) { render(); return; }
+      const store = openSavedPlans();
+      store.add(entry.slug, !recurring && entry.sessions?.length ? entry.startsAt ?? undefined : undefined);
+      feedback.textContent = !store.persistent ? 'Browser storage is unavailable. Try again in your browser.'
+        : recurring ? 'Series saved. Your planner will follow the next date.' : 'Saved to My planner on this browser.';
+    });
+    return row;
+  }
+
+  function render() {
+    const selection = groupSelection(location.hash, catalog);
+    const picks = selection?.options ?? [];
+    refreshAt = Math.min(...picks.map(p => p.endsAt ?? Infinity));
+    options.replaceChildren(...picks.map(card));
+    intro.hidden = !picks.length;
+    status.textContent = !selection
+      ? 'Open the complete link your friend sent, or save two outings in My planner to start a group plan.'
+      : !picks.length ? 'These dates have passed or are no longer listed. Browse events for a new plan.'
+      : selection.unavailable ? 'Some options have ended or changed. These are the remaining choices.' : '';
+  }
+  window.addEventListener('hashchange', render);
+  window.addEventListener('pageshow', render);
+  window.setInterval(() => { if (Date.now() >= refreshAt) render(); }, 60_000);
+  render();
+</script>
+
+<style>
+  .group-page { min-height: 65vh; padding-block: clamp(22px, 4vw, 46px); }
+  .group-heading { border-bottom: 3px double var(--ink); padding-bottom: 1rem; }
+  .group-page p { line-height: 1.45; margin: .35rem 0; }
+  .group-page p:empty, .group-page [hidden] { display: none; }
+  .group-page [data-group-status] { padding: 1.2rem; background: #e6ece0; margin-top: 1rem; border-radius: 10px; }
+  .group-page [data-instructions], .group-page [data-feedback] { color: var(--muted); }
+  #options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: clamp(16px, 2.5vw, 36px); margin: 1.5rem 0; }
+  .group-page article { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+  .group-page figure { position: relative; margin: 0; }
+  .group-page img { width: 100%; height: auto; aspect-ratio: 1216 / 704; object-fit: cover; border-radius: 12px; }
+  .group-page figcaption { position: absolute; bottom: 8px; right: 8px; background: var(--paper); border-radius: 5px; font-size: .8rem; padding: 3px 6px; }
+  .outing-info { flex: 1; padding: .6rem 0; }
+  .group-page [data-date] { font-size: .92rem; font-weight: 700; color: var(--accent); }
+  .group-page h2 { font: bold clamp(1.5rem,2.3vw,2rem)/1.09 var(--display); letter-spacing: -.03em; margin: .4rem 0; text-wrap: pretty; }
+  .group-page a { color: var(--ink); }
+  .group-page a:hover, .group-page [data-directions] { text-decoration: underline; text-underline-offset: .15em; }
+  .group-page [data-directions] { display: inline-block; color: var(--muted); font-size: .9rem; padding-block: .2rem; }
+  .group-page [data-price] { font-weight: 600; font-size: .95rem; }
+  .group-page .actions, .group-links { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1rem; }
+  .group-page button, .group-page .actions a, .group-links a { cursor: pointer; display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; font: inherit; font-size: .9rem; font-weight: 700; color: var(--ink); background: none; }
+  .group-page button[data-vote] { background: var(--ink); color: white; border-radius: 8px; padding: .7rem .85rem; }
+  .group-page button:hover { text-decoration: underline; text-underline-offset: .15em; }
+  .group-page :global(textarea) { margin-top: .4rem; width: 100%; color: var(--ink); font: inherit; display: block; }
+  .group-page :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .group-links { border-top: 1px solid var(--rule); padding-top: 1rem; }
+  @media (max-width: 720px) {
+    #options { grid-template-columns: 1fr; }
+    .group-page .actions { gap: .5rem .8rem; justify-content: space-between; }
+    .group-page button, .group-page .actions a { font-size: .85rem; }
+  }
+</style>

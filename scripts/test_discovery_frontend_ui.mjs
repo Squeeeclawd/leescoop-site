@@ -118,6 +118,7 @@ const actionHandlers = {};
 const storageHandlers = {};
 let stored = JSON.stringify(['one', 42]);
 const actionDocument = {
+  dispatchEvent(event) { actionHandlers[event.type]?.(event); },
   querySelectorAll(selector) { return selector === '[data-save]' ? actionButtons : selector === '.discovery-card' ? actionCards : []; },
   getElementById(id) { return ({'action-status': actionStatus, 'saved-filter': savedFilter, 'saved-empty': savedEmpty, 'feed-result': savedResult})[id] ?? null; },
   addEventListener(name, handler) { actionHandlers[name] = handler; },
@@ -136,8 +137,9 @@ function loadUiModule(source, imports = {}) {
   run(exports, name => imports[name]);
   return exports;
 }
-const savedPlans = loadUiModule(fs.readFileSync('src/lib/savedPlans.ts', 'utf8'));
-loadUiModule(actionsMarkup, {'./savedPlans': savedPlans});
+const showtimes = loadUiModule(fs.readFileSync('src/lib/showtimes.ts', 'utf8'));
+const savedPlans = loadUiModule(fs.readFileSync('src/lib/savedPlans.ts', 'utf8'), {'./showtimes.ts': showtimes});
+loadUiModule(actionsMarkup, {'./savedPlans': savedPlans, './showtimes': showtimes});
 assert.equal(actionButtons[0].attrs['aria-pressed'], 'true', 'valid saved slugs restore without login');
 assert.equal(actionButtons[1].attrs['aria-pressed'], 'false', 'non-string storage entries are ignored');
 await actionHandlers.click({target: actionButtons[1]});
@@ -149,6 +151,13 @@ assert.equal(actionCards[1]['not-saved'], false);
 assert.equal(savedResult.textContent, '1 saved item · this browser', 'Saved count must reflect active filters');
 savedFilter.listeners.click({currentTarget: savedFilter});
 assert.equal(savedResult.textContent, '1 events · Lee County time', 'leaving Saved restores the active-filter count');
+actionButtons[1].dataset.show = '1799368200000';
+actionHandlers['leescoop:show-changed']();
+assert.equal(actionButtons[1].textContent, 'Update save');
+await actionHandlers.click({target: actionButtons[1]});
+assert.deepEqual(JSON.parse(stored), ['one', 'two?show=1799368200000']);
+assert.equal(actionCards[1].dataset.savedShow, '1799368200000');
+assert.equal(actionButtons[1].attrs['aria-pressed'], 'true');
 stored = '[]'; storageHandlers.storage({key: 'leescoop:saved:v1'});
 savedFilter.listeners.click({currentTarget: savedFilter});
 assert.equal(savedEmpty.hidden, false, 'matching cards exist but none are saved');

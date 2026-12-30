@@ -13,6 +13,7 @@ tags:
 excerpt: The RSWRemote lot on Regional Lane closes Dec. 28. Allow extra time for the shuttle to the terminal.
 author: LeeScoop
 contentKind: news
+newsEndsOn: "2026-12-28"
 sourceType: news
 contentType: brief
 city: Fort Myers

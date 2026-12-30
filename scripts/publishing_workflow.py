@@ -41,7 +41,14 @@ QUALITY_COMMANDS = (
     ("node", "scripts/test_venue_map.mjs"),
     ("node", "scripts/test_event_review.mjs"),
     ("node", "scripts/test_reader_actions.mjs"),
+    ("node", "scripts/test_recurring_planner.mjs"),
+    ("node", "scripts/test_showtimes.mjs"),
+    ("node", "scripts/test_group_plans.mjs"),
+    ("node", "scripts/test_week_picks.mjs"),
+    ("node", "scripts/test_freshness.mjs"),
+    ("node", "scripts/test_related_events.mjs"),
     ("npm", "run", "quality"),
+    ("node", "scripts/test_all_event_coverage.mjs"),
 )
 
 
@@ -261,9 +268,9 @@ def source_entry(item, config):
         raise ValueError("sourceId must identify one configured bounded source")
     source = matches[0]
     candidate_host = registered_host(item["sourceUrl"])
-    allowed = {registered_host(source["url"])}
-    allowed.update(source.get("articleHosts", []))
-    if candidate_host not in allowed:
+    # Shared calendar providers serve unrelated tenants. Allow only explicitly listed hosts.
+    tenant = public_https_url(item["sourceUrl"]).hostname.lower()
+    if candidate_host != registered_host(source["url"]) and tenant not in source.get("articleHosts", []):
         raise ValueError("sourceUrl host is outside the configured source registry")
     return source
 
@@ -340,6 +347,8 @@ def plan(config, day):
         "windowsDays": [0, 14, 45, 180], "goals": config["goals"],
         "goalsAre": "editorial-targets-not-caps", "selectionPolicy": publication_policy(config),
         "queries": [f"{city} public events this weekend {day:%B %Y}" for city in config["cities"]],
+        "socialQueries": [f"Fort Myers {topic} {day:%B %Y}" for topic in
+                          ("trivia nights", "run clubs", "open mics", "social meetups")],
         "discoveryOnlySeeds": config.get("discoveryOnly", {}).get("seedUrls", []),
         "facebookQuery": f'site:facebook.com/events/ "{social_city}" Florida {day:%B %Y}',
         "fetchMode": "bounded_source_fetch_script", "automaticFetchAdapter": True,
@@ -493,6 +502,9 @@ def validate(item, config, now):
             raise ValueError("event expired or reversed date range")
         if start > now + timedelta(days=180) and not item.get("marqueeReason"):
             raise ValueError("ordinary event beyond 180 days")
+    elif item.get("newsEndsOn") and (date.fromisoformat(item["newsEndsOn"]) < now.astimezone(NY).date()
+            or date.fromisoformat(item["newsEndsOn"]).isoformat() != item["newsEndsOn"]):
+        raise ValueError("invalid or expired news service window")
     elif posts.has_expired_deadline(item, now):
         raise ValueError("expired news deadline")
 

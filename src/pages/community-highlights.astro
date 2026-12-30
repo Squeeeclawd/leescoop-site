@@ -5,7 +5,7 @@ import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
 import ResponsiveCover from '@/components/ResponsiveCover.astro';
 import { activeArticles, articlePath, eventSessionData, hasPublishedPrice, isFreeEvent, siteNow } from '@/lib/content';
-import { recurringOccurrences } from '@/lib/recurring';
+import { upcomingRecurringDates } from '@/lib/recurring';
 import { dateWindowsAt, weekendLabel } from '@/lib/discoveryWindows';
 import { pickCount, weekendPick } from '@/lib/weekendPicks';
 import '@/styles/discovery.css';
@@ -20,7 +20,8 @@ const events = activeArticles(await getCollection('articles'), now)
     return { slug:article.slug, data:article.data, href:articlePath(article),
       archivedIllustration: /^\*?Archived [^\n;]*illustration; not a photograph/im.test(article.body), free:isFreeEvent(article), sessions, pick: weekendPick(sessions, weekend, 'all', now.getTime()) };
   }).filter(row => row.sessions.length);
-const recurring = recurringOccurrences(now).filter(row =>
+const recurring = upcomingRecurringDates(now).filter(row =>
+  [0, 6].includes(new Date(row.session.startKey + "T12:00Z").getUTCDay()) &&
   row.town === 'Fort Myers' && /^free\b|\$\d/i.test(row.cost)
   && !events.some(a => a.data.sourceUrl === row.organizerUrl && a.sessions.some(s => s.startKey === row.session.startKey))
 ).map(row => ({
@@ -59,7 +60,7 @@ const firstCover = candidates.find(row => row.pick && row.data.coverImage)?.slug
       <p class="weekend-count" role="status" data-pick-count>{pickCount(count, 'all', false)}</p>
       <section class="weekend-list" id="picks" aria-label="Fort Myers outings" tabindex="-1">
         {candidates.map(({ slug, data, href, free, sessions, pick, archivedIllustration }) => (
-          <article id={'listing-' + slug} class="weekend-pick" data-sessions={JSON.stringify(sessions)} data-free={String(free)} hidden={!pick}>
+          <article id={'listing-' + slug} class="weekend-pick" data-base-href={href} data-sessions={JSON.stringify(sessions)} data-free={String(free)} hidden={!pick}>
             <div>
               <p class="pick-when" data-pick-when>{pick?.label}</p>
               <h2><a data-story href={href}>{data.title}</a></h2>
@@ -128,6 +129,12 @@ const firstCover = candidates.find(row => row.pick && row.data.coverImage)?.slug
           when.textContent = pick.label;
           const invite = card.querySelector<HTMLButtonElement>('[data-invite]')!;
           if (invite.dataset.when !== pick.label) card.querySelector('[data-invite-result]')!.textContent = '';
+          if (sessions.length > 1 && card.dataset.baseHref) {
+            const url = new URL(card.dataset.baseHref, location.origin);
+            if (pick.single) url.searchParams.set('show', String(pick.order));
+            for (const link of card.querySelectorAll<HTMLAnchorElement>('[data-story]')) link.href = url.href;
+            invite.dataset.share = url.href;
+          }
           invite.dataset.when = pick.label;
           invite.hidden = false;
           available.push({card, order: pick.order});
